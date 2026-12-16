@@ -8,6 +8,13 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ### Fixed
 
+- Arrow keys apply each step to the latest position. A fast repeat used to
+  rebuild the whole game from the position captured when the handler last
+  rendered, so a newer step could be replaced by an older one. Stepping,
+  jumping and variation moves now run inside the game reducer, and the result
+  is the same object when the position does not change. The keyboard listener
+  stays mounted for the life of the page. Holding an arrow still publishes at
+  most every 100 ms; that cap stays until the keyboard repro is measured again.
 - A visible FEN or PGN error follows a language switch. The field keeps the
   message key and translates it when it draws.
 - "Set FEN" and "Load PGN" are 44px tall. The primary button hover is an
@@ -98,6 +105,11 @@ Expected length, "undefined"`. The pulse had no starting radius, so the
 
 ### Changed
 
+- Browsing a game reads the position stored on the move instead of replaying
+  every earlier move. One arrow key is one update: the engine score clears in
+  that same update. The PGN of the main line is written when the session is
+  saved, and that save already waits 350 ms after the last change. Move-list
+  buttons that did not change stay as they are.
 - Live analysis runs through the same engine driver as game analysis.
 - Node.js must be `^22.13.0 || >=24.0.0` (22 LTS; `.nvmrc` is `22`). Node 20
   is out: it reached end of life in April 2026, and CI does not test it.

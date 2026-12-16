@@ -4,12 +4,13 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useReducer,
   useRef,
   type ReactNode,
 } from "react"
-import { Chess, DEFAULT_POSITION } from "chess.js"
+import { DEFAULT_POSITION } from "chess.js"
 import type { EngineScore } from "@/context/engine-context"
 import type { MoveClassification } from "@/lib/chess/classification"
 import {
@@ -17,6 +18,21 @@ import {
   type GameMeta,
   type ParsedGame,
 } from "@/lib/chess/fen-pgn"
+import {
+  branchVariation,
+  clearVariation,
+  navigateToEnd,
+  navigateToPly,
+  navigateToVariation,
+  playMove,
+  positionFromFen,
+  positionFromParsedGame,
+  positionFromSnapshot,
+  stepPosition,
+  stepVariationPosition,
+} from "@/lib/chess/game-line"
+
+export { getCurrentLine } from "@/lib/chess/game-line"
 
 // ── Types ──
 
@@ -80,33 +96,22 @@ export const initialGameState: GameState = {
   variationIndex: null,
 }
 
-/** The moves leading to the shown position, main line or variation. */
-export function getCurrentLine(state: GameState): MoveEntry[] {
-  const { history, currentMoveIndex, variation, variationIndex } = state
-  if (variation && variationIndex !== null) {
-    return [
-      ...history.slice(0, variation.branchIndex),
-      ...variation.moves.slice(0, variationIndex),
-    ]
-  }
-  return history.slice(0, currentMoveIndex)
-}
-
-function newMoveEntry(san: string, fen: string): MoveEntry {
-  return {
-    san,
-    fen,
-    scoreBefore: null,
-    scoreAfter: null,
-    delta: null,
-    classification: null,
-  }
-}
-
 // ── Reducer ──
 
 type GameAction =
   | { type: "SET_STATE"; payload: GameState }
+  | { type: "PLAY_MOVE"; from: string; to: string; promotion?: string }
+  | { type: "GO_TO_MOVE"; index: number }
+  | { type: "GO_TO_VARIATION"; index: number }
+  | { type: "STEP"; delta: number }
+  | { type: "STEP_VARIATION"; delta: number }
+  | { type: "GO_TO_END" }
+  | { type: "DELETE_VARIATION" }
+  | { type: "START_VARIATION"; branchIndex: number; uci: string }
+  | { type: "NEW_GAME" }
+  | { type: "LOAD_PGN"; parsed: ParsedGame }
+  | { type: "SET_FEN"; fen: string }
+  | { type: "RESTORE"; snapshot: GameState }
   | {
       type: "ANNOTATE_MOVE"
       index: number
@@ -142,7 +147,31 @@ function annotateHistory(
 function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case "SET_STATE":
-      return action.payload
+      return action.payload === state ? state : action.payload
+    case "PLAY_MOVE":
+      return playMove(state, action.from, action.to, action.promotion) ?? state
+    case "GO_TO_MOVE":
+      return navigateToPly(state, action.index)
+    case "GO_TO_VARIATION":
+      return navigateToVariation(state, action.index)
+    case "STEP":
+      return stepPosition(state, action.delta)
+    case "STEP_VARIATION":
+      return stepVariationPosition(state, action.delta)
+    case "GO_TO_END":
+      return navigateToEnd(state)
+    case "DELETE_VARIATION":
+      return clearVariation(state)
+    case "START_VARIATION":
+      return branchVariation(state, action.branchIndex, action.uci) ?? state
+    case "NEW_GAME":
+      return state === initialGameState ? state : initialGameState
+    case "LOAD_PGN":
+      return positionFromParsedGame(action.parsed)
+    case "SET_FEN":
+      return positionFromFen(action.fen) ?? state
+    case "RESTORE":
+      return positionFromSnapshot(action.snapshot) ?? state
     case "ANNOTATE_MOVE":
       return annotateHistory(
         state,
@@ -159,43 +188,6 @@ function gameReducer(state: GameState, action: GameAction): GameState {
       moves[action.index - 1] = { ...move, ...action.patch }
       return { ...state, variation: { ...variation, moves } }
     }
-  }
-}
-
-// ── Helpers ──
-
-function replayMoves(
-  chess: Chess,
-  moves: MoveEntry[],
-  upTo: number,
-  initialFen: string
-) {
-  chess.load(initialFen)
-  for (let i = 0; i < upTo; i++) {
-    chess.move(moves[i]!.san)
-  }
-}
-
-type Line = Pick<
-  GameState,
-  | "history"
-  | "currentMoveIndex"
-  | "initialFen"
-  | "meta"
-  | "variation"
-  | "variationIndex"
->
-
-// Replays the shown line on `chess` and derives the full state from it.
-function deriveState(chess: Chess, line: Line): GameState {
-  const shown = getCurrentLine({ ...initialGameState, ...line })
-  replayMoves(chess, shown, shown.length, line.initialFen)
-  return {
-    ...line,
-    fen: chess.fen(),
-    pgn: chess.pgn(),
-    turn: chess.turn(),
-    isGameOver: chess.isGameOver(),
   }
 }
 
@@ -233,69 +225,24 @@ type GameContextValue = {
 const GameContext = createContext<GameContextValue | null>(null)
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const chessRef = useRef(new Chess())
   const [state, dispatch] = useReducer(gameReducer, initialGameState)
+  // Lets a callback report success from the latest position, including a
+  // second call in the same turn, without closing over a render. The handler
+  // advances the ref itself; this effect catches up after React commits.
+  const stateRef = useRef(state)
+  useEffect(() => {
+    stateRef.current = state
+  }, [state])
 
   const makeMove = useCallback(
     (from: string, to: string, promotion?: string): boolean => {
-      const chess = chessRef.current
-      const { history, currentMoveIndex, variation, variationIndex } = state
-      const inVariation = variation !== null && variationIndex !== null
-
-      // The board shows the current line; make sure chess.js does too.
-      const line = getCurrentLine(state)
-      replayMoves(chess, line, line.length, state.initialFen)
-
-      let move
-      try {
-        move = chess.move({ from, to, promotion })
-      } catch {
-        return false
-      }
-      const entry = newMoveEntry(move.san, move.after)
-      const base = {
-        history,
-        currentMoveIndex,
-        initialFen: state.initialFen,
-        meta: state.meta,
-        variation,
-        variationIndex,
-      }
-
-      let next: Line
-      if (inVariation) {
-        // Extend the variation; moves after the shown one are replaced.
-        const moves = [...variation.moves.slice(0, variationIndex), entry]
-        next = {
-          ...base,
-          variation: { branchIndex: variation.branchIndex, moves },
-          variationIndex: moves.length,
-        }
-      } else if (currentMoveIndex === history.length) {
-        // At the end of the game: the move continues the main line, and the
-        // loaded game's result no longer applies.
-        next = {
-          ...base,
-          history: [...history, entry],
-          currentMoveIndex: history.length + 1,
-          meta: { ...state.meta, result: null },
-        }
-      } else if (history[currentMoveIndex]?.san === move.san) {
-        // The game's own move: just step forward.
-        next = { ...base, currentMoveIndex: currentMoveIndex + 1 }
-      } else {
-        // A different move mid-game starts a variation; the game is kept.
-        next = {
-          ...base,
-          variation: { branchIndex: currentMoveIndex, moves: [entry] },
-          variationIndex: 1,
-        }
-      }
-
-      dispatch({ type: "SET_STATE", payload: deriveState(chess, next) })
+      const next = playMove(stateRef.current, from, to, promotion)
+      if (!next) return false
+      stateRef.current = next
+      dispatch({ type: "PLAY_MOVE", from, to, promotion })
       return true
     },
-    [state]
+    []
   )
 
   const annotateMove = useCallback(
@@ -313,239 +260,72 @@ export function GameProvider({ children }: { children: ReactNode }) {
   )
 
   const setPositionFromFen = useCallback((fen: string): boolean => {
-    const chess = chessRef.current
-    try {
-      chess.load(fen)
-      dispatch({
-        type: "SET_STATE",
-        payload: deriveState(chess, {
-          history: [],
-          currentMoveIndex: 0,
-          initialFen: chess.fen(),
-          meta: EMPTY_GAME_META,
-          variation: null,
-          variationIndex: null,
-        }),
-      })
-      return true
-    } catch {
-      return false
-    }
+    const next = positionFromFen(fen)
+    if (!next) return false
+    stateRef.current = next
+    dispatch({ type: "SET_FEN", fen })
+    return true
   }, [])
 
   const loadPgnGame = useCallback((parsed: ParsedGame): boolean => {
-    const chess = chessRef.current
-
     try {
-      chess.loadPgn(parsed.pgn)
-
-      const history: MoveEntry[] = parsed.moves.map((move) => ({
-        san: move.san,
-        fen: move.fen,
-        scoreBefore: null,
-        scoreAfter: null,
-        delta: null,
-        classification: null,
-        clock: move.clock,
-      }))
-
-      dispatch({
-        type: "SET_STATE",
-        payload: deriveState(chess, {
-          history,
-          currentMoveIndex: history.length,
-          initialFen: parsed.initialFen,
-          meta: parsed.meta,
-          variation: null,
-          variationIndex: null,
-        }),
-      })
+      stateRef.current = positionFromParsedGame(parsed)
+      dispatch({ type: "LOAD_PGN", parsed })
       return true
     } catch {
       return false
     }
   }, [])
 
-  const goToMove = useCallback(
-    (index: number) => {
-      const { history } = state
-      const clamped = Math.max(0, Math.min(index, history.length))
-      if (clamped === state.currentMoveIndex && state.variationIndex === null) {
-        return
-      }
+  const goToMove = useCallback((index: number) => {
+    dispatch({ type: "GO_TO_MOVE", index })
+  }, [])
 
-      dispatch({
-        type: "SET_STATE",
-        payload: deriveState(chessRef.current, {
-          ...state,
-          currentMoveIndex: clamped,
-          variationIndex: null,
-        }),
-      })
-    },
-    [state]
-  )
-
-  const goToVariationMove = useCallback(
-    (index: number) => {
-      const { variation } = state
-      if (!variation) return
-      // Variation move 0 is its branch point on the main line.
-      if (index <= 0) {
-        goToMove(variation.branchIndex)
-        return
-      }
-      const clamped = Math.min(index, variation.moves.length)
-      if (clamped === state.variationIndex) return
-
-      dispatch({
-        type: "SET_STATE",
-        payload: deriveState(chessRef.current, {
-          ...state,
-          currentMoveIndex: variation.branchIndex,
-          variationIndex: clamped,
-        }),
-      })
-    },
-    [state, goToMove]
-  )
+  const goToVariationMove = useCallback((index: number) => {
+    dispatch({ type: "GO_TO_VARIATION", index })
+  }, [])
 
   const stepForward = useCallback(() => {
-    if (state.variationIndex !== null) {
-      goToVariationMove(state.variationIndex + 1)
-    } else {
-      goToMove(state.currentMoveIndex + 1)
-    }
-  }, [
-    state.variationIndex,
-    state.currentMoveIndex,
-    goToMove,
-    goToVariationMove,
-  ])
+    dispatch({ type: "STEP", delta: 1 })
+  }, [])
 
   const stepBack = useCallback(() => {
-    if (state.variationIndex !== null) {
-      goToVariationMove(state.variationIndex - 1)
-    } else {
-      goToMove(state.currentMoveIndex - 1)
-    }
-  }, [
-    state.variationIndex,
-    state.currentMoveIndex,
-    goToMove,
-    goToVariationMove,
-  ])
+    dispatch({ type: "STEP", delta: -1 })
+  }, [])
 
-  // The end of the line being browsed.
   const goToEnd = useCallback(() => {
-    if (state.variation && state.variationIndex !== null) {
-      goToVariationMove(state.variation.moves.length)
-    } else {
-      goToMove(state.history.length)
-    }
-  }, [state, goToMove, goToVariationMove])
+    dispatch({ type: "GO_TO_END" })
+  }, [])
 
   const deleteVariation = useCallback(() => {
-    const { variation } = state
-    if (!variation) return
-    dispatch({
-      type: "SET_STATE",
-      payload: deriveState(chessRef.current, {
-        ...state,
-        currentMoveIndex:
-          state.variationIndex !== null
-            ? variation.branchIndex
-            : state.currentMoveIndex,
-        variation: null,
-        variationIndex: null,
-      }),
-    })
-  }, [state])
+    dispatch({ type: "DELETE_VARIATION" })
+  }, [])
 
   const startVariation = useCallback(
     (branchIndex: number, uci: string): boolean => {
-      const chess = chessRef.current
-      const { history } = state
-      if (branchIndex < 0 || branchIndex > history.length) return false
-
-      replayMoves(chess, history, branchIndex, state.initialFen)
-      let move
-      try {
-        move = chess.move({
-          from: uci.slice(0, 2),
-          to: uci.slice(2, 4),
-          promotion: uci[4],
-        })
-      } catch {
-        return false
-      }
-
-      dispatch({
-        type: "SET_STATE",
-        payload: deriveState(chess, {
-          ...state,
-          currentMoveIndex: branchIndex,
-          variation: {
-            branchIndex,
-            moves: [newMoveEntry(move.san, move.after)],
-          },
-          variationIndex: 1,
-        }),
-      })
+      const next = branchVariation(stateRef.current, branchIndex, uci)
+      if (!next) return false
+      stateRef.current = next
+      dispatch({ type: "START_VARIATION", branchIndex, uci })
       return true
     },
-    [state]
+    []
   )
 
   const undo = useCallback(() => {
-    stepBack()
-  }, [stepBack])
+    dispatch({ type: "STEP", delta: -1 })
+  }, [])
 
   const newGame = useCallback(() => {
-    chessRef.current.reset()
-    dispatch({ type: "SET_STATE", payload: initialGameState })
+    dispatch({ type: "NEW_GAME" })
   }, [])
 
   const restoreState = useCallback((snapshot: GameState): boolean => {
-    try {
-      const clampedMoveIndex = Math.max(
-        0,
-        Math.min(snapshot.currentMoveIndex, snapshot.history.length)
-      )
-      // Sessions saved before variations existed have none.
-      const variation =
-        snapshot.variation &&
-        snapshot.variation.branchIndex <= snapshot.history.length
-          ? snapshot.variation
-          : null
-      const variationIndex =
-        variation && snapshot.variationIndex !== null
-          ? Math.max(
-              1,
-              Math.min(snapshot.variationIndex ?? 0, variation.moves.length)
-            )
-          : null
-
-      dispatch({
-        type: "SET_STATE",
-        payload: deriveState(chessRef.current, {
-          history: snapshot.history,
-          currentMoveIndex:
-            variation && variationIndex !== null
-              ? variation.branchIndex
-              : clampedMoveIndex,
-          initialFen: snapshot.initialFen,
-          // Sessions saved before game metadata existed have no `meta`.
-          meta: snapshot.meta ?? EMPTY_GAME_META,
-          variation,
-          variationIndex: variation ? variationIndex : null,
-        }),
-      })
-
-      return true
-    } catch {
-      return false
-    }
+    const next = positionFromSnapshot(snapshot)
+    if (!next) return false
+    stateRef.current = next
+    dispatch({ type: "RESTORE", snapshot })
+    return true
   }, [])
 
   const value = useMemo<GameContextValue>(
