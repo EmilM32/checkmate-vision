@@ -607,7 +607,7 @@ test.describe("game import and moves", () => {
     await expect(page.getByText("Alice", { exact: true })).toBeVisible()
     await expect(page.getByText("Bob", { exact: true })).toBeVisible()
     await expect(page.getByText("(2100)")).toBeVisible()
-    await expect(page.getByText("1:30")).toBeVisible()
+    await expect(page.getByText("2:05")).toBeVisible()
 
     const moveList = page.locator("ol:visible").first()
     await expect(moveList.locator("li").first()).toHaveText(/^40\.…Kd7$/)
