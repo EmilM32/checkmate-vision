@@ -11,7 +11,8 @@ export function FENInput() {
   const { t } = useI18n()
   const { state, setPositionFromFen } = useGame()
   const [value, setValue] = useState(state.fen)
-  const [error, setError] = useState<string | null>(null)
+  // The key, not the sentence: a language switch re-renders this text.
+  const [errorKey, setErrorKey] = useState<string | null>(null)
   const [errorAttempt, setErrorAttempt] = useState(0)
   const fieldId = useId()
   const errorId = useId()
@@ -23,25 +24,25 @@ export function FENInput() {
     setValue(state.fen)
   }
 
-  function reportError(message: string) {
-    setError(message)
+  function reportError(key: string) {
+    setErrorKey(key)
     setErrorAttempt((attempt) => attempt + 1)
   }
 
   function handleApplyFen() {
     const validation = validateFen(value)
     if (!validation.ok) {
-      reportError(t(validation.error))
+      reportError(validation.error)
       return
     }
 
     const ok = setPositionFromFen(value.trim())
     if (!ok) {
-      reportError(t("errors.fenSetFailed"))
+      reportError("errors.fenSetFailed")
       return
     }
 
-    setError(null)
+    setErrorKey(null)
   }
 
   return (
@@ -55,21 +56,21 @@ export function FENInput() {
         value={value}
         onChange={(e) => setValue(e.target.value)}
         className="font-mono"
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
+        aria-invalid={errorKey ? true : undefined}
+        aria-describedby={errorKey ? errorId : undefined}
       />
-      {error ? (
+      {errorKey ? (
         <p
           key={errorAttempt}
           id={errorId}
           role="alert"
           className="text-sm text-destructive"
         >
-          {error}
+          {t(errorKey)}
         </p>
       ) : null}
       <div>
-        <Button size="sm" onClick={handleApplyFen}>
+        <Button size="sm" className="h-11" onClick={handleApplyFen}>
           {t("inputs.setFen")}
         </Button>
       </div>

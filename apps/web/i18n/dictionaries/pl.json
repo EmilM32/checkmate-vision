@@ -96,6 +96,9 @@
     "fenSetFailed": "Nie udało się ustawić pozycji FEN.",
     "gameLoadFailed": "Nie udało się załadować partii."
   },
+  "session": {
+    "restoreFailed": "Nie udało się przywrócić zapisanej partii, bo zapis był uszkodzony. Wczytaj PGN lub FEN ponownie."
+  },
   "summary": {
     "title": "Podsumowanie partii",
     "accuracy": "celność",

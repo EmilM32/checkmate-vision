@@ -96,6 +96,9 @@
     "fenSetFailed": "Could not set FEN position.",
     "gameLoadFailed": "Could not load game."
   },
+  "session": {
+    "restoreFailed": "Your saved game couldn't be restored because the save was damaged. Load the PGN or FEN again."
+  },
   "summary": {
     "title": "Game summary",
     "accuracy": "accuracy",
