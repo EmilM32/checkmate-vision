@@ -3,10 +3,13 @@
 import {
   createContext,
   useContext,
+  useMemo,
   useReducer,
+  useState,
   type Dispatch,
   type ReactNode,
 } from "react"
+import { useGameContext } from "@/context/game-context"
 import type { ParsedBestMove, ParsedInfoLine } from "@/lib/engine/types"
 
 // ── Types ──
@@ -146,7 +149,22 @@ export function engineReducer(
         guessRevealed: false,
       }
 
-    case "ENGINE_NEW_POSITION":
+    case "ENGINE_NEW_POSITION": {
+      // Same object when the live view is already cleared, so a later arrow
+      // does not render the engine tree again.
+      const isAnalyzing = state.error ? false : true
+      if (
+        state.evaluation === null &&
+        state.depth === 0 &&
+        state.nps === 0 &&
+        state.bestMove === null &&
+        state.cachedDepth === 0 &&
+        !state.guessRevealed &&
+        state.pvLines.length === 0 &&
+        state.isAnalyzing === isAnalyzing
+      ) {
+        return state
+      }
       return {
         ...state,
         evaluation: null,
@@ -156,8 +174,9 @@ export function engineReducer(
         bestMove: null,
         cachedDepth: 0,
         guessRevealed: false,
-        isAnalyzing: state.error ? false : true,
+        isAnalyzing,
       }
+    }
 
     case "ENGINE_OUTPUT": {
       const { info } = action
@@ -248,6 +267,7 @@ export function engineReducer(
       }
 
     case "ENGINE_CONCEAL_ANALYSIS":
+      if (!state.guessRevealed) return state
       return {
         ...state,
         guessRevealed: false,
@@ -371,12 +391,22 @@ type EngineContextValue = {
 const EngineContext = createContext<EngineContextValue | null>(null)
 
 export function EngineProvider({ children }: { children: ReactNode }) {
+  const fen = useGameContext().state.fen
   const [state, dispatch] = useReducer(engineReducer, initialEngineState)
+  // Clear the live score while rendering the new position. A layout effect
+  // would commit the game, then the engine, and an effect would commit again
+  // to conceal guess mode. ENGINE_NEW_POSITION already conceals it.
+  const [trackedFen, setTrackedFen] = useState(fen)
+  if (fen !== trackedFen) {
+    setTrackedFen(fen)
+    const next = engineReducer(state, { type: "ENGINE_NEW_POSITION" })
+    if (next !== state) dispatch({ type: "ENGINE_NEW_POSITION" })
+  }
+
+  const value = useMemo(() => ({ state, dispatch }), [state, dispatch])
 
   return (
-    <EngineContext.Provider value={{ state, dispatch }}>
-      {children}
-    </EngineContext.Provider>
+    <EngineContext.Provider value={value}>{children}</EngineContext.Provider>
   )
 }
 

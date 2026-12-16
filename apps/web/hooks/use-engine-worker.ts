@@ -103,6 +103,12 @@ export function useEngineWorker() {
   const failRef = useRef<(error: unknown) => void>(() => {})
   const stopRef = useRef<() => void>(() => {})
 
+  // Before paint, and it only writes a ref, so it is not another commit.
+  // The score itself is cleared by EngineProvider in the game update.
+  useLayoutEffect(() => {
+    fenRef.current = gameState.fen
+  }, [gameState.fen])
+
   const setEngineStatus = (next: EngineWorkerStatus) => {
     statusRef.current = next
     setStatus(next)
@@ -112,13 +118,6 @@ export function useEngineWorker() {
     annotateMoveRef.current = annotateMove
     annotateVariationMoveRef.current = annotateVariationMove
   }, [annotateMove, annotateVariationMove])
-
-  useLayoutEffect(() => {
-    const previous = fenRef.current
-    fenRef.current = gameState.fen
-    if (previous === gameState.fen) return
-    dispatch({ type: "ENGINE_NEW_POSITION" })
-  }, [gameState.fen, dispatch])
 
   const failEngine = (error: unknown) => {
     console.error("Stockfish engine failure:", error)
@@ -434,10 +433,6 @@ export function useEngineWorker() {
 
     previousGameRef.current = gameState
   }, [gameState])
-
-  useEffect(() => {
-    dispatch({ type: "ENGINE_CONCEAL_ANALYSIS" })
-  }, [gameState.fen, dispatch])
 
   // Do not burn CPU (and battery) analysing in a background tab.
   useEffect(() => {
