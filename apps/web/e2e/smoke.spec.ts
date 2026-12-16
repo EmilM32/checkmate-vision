@@ -349,8 +349,8 @@ test.describe("engine analysis", () => {
       page.locator('ol:visible button[aria-current="step"]')
     ).toContainText("?")
 
-    // Guess mode hides the answers, the summary included.
-    await page.getByRole("button", { name: "Zgaduj", exact: true }).click()
+    // Practice mode hides the answers, the summary included.
+    await page.getByRole("radio", { name: "Ćwiczenie", exact: true }).click()
     await expect(
       page.locator("[data-testid=game-summary]:visible")
     ).toHaveCount(0)
