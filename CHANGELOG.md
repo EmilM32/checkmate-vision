@@ -113,6 +113,16 @@ Expected length, "undefined"`. The pulse had no starting radius, so the
 
 ### Changed
 
+- Move navigation sits centered under the board. Each of the four controls is
+  44×44px, with the mouse and with touch. From the large breakpoint the
+  toolbar is a separate row on the right, under the board: Heatmap, Arrows,
+  Chart, Export and Flip show a 12px label under the icon, and a pressed
+  control keeps the secondary background with a semibold label. "New" is now
+  "More options". "New analysis" asks before it clears a game or a position
+  other than the starting one, and focus returns to "More options". The
+  confirm label is a darker red so it stays at least 4.5:1 on the tinted
+  button. The menu and the dialog fade in; reduced motion drops that fade's
+  movement.
 - Browsing a game reads the position stored on the move instead of replaying
   every earlier move. One arrow key is one update: the engine score clears in
   that same update. The PGN of the main line is written when the session is

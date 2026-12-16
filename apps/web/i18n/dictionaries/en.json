@@ -19,7 +19,15 @@
     "chart": "Chart",
     "engine": "Engine",
     "export": "Export",
-    "flip": "Flip"
+    "flip": "Flip",
+    "more": "More options",
+    "newAnalysis": "New analysis"
+  },
+  "newAnalysisDialog": {
+    "title": "Start a new analysis?",
+    "body": "The current game and its analysis will be removed from this browser.",
+    "cancel": "Cancel",
+    "confirm": "Start over"
   },
   "heatmap": {
     "modeNet": "Net control",

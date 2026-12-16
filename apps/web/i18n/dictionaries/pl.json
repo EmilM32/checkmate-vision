@@ -19,7 +19,15 @@
     "chart": "Wykres",
     "engine": "Silnik",
     "export": "Eksport",
-    "flip": "Obróć"
+    "flip": "Obróć",
+    "more": "Więcej opcji",
+    "newAnalysis": "Nowa analiza"
+  },
+  "newAnalysisDialog": {
+    "title": "Zacząć nową analizę?",
+    "body": "Obecna partia i jej analiza zostaną usunięte z tej przeglądarki.",
+    "cancel": "Anuluj",
+    "confirm": "Zacznij od nowa"
   },
   "heatmap": {
     "modeNet": "Kontrola netto",
