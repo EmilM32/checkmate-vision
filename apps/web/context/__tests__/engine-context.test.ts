@@ -142,6 +142,7 @@ describe("engineReducer batch analysis", () => {
 
     const afterLowDepth = engineReducer(withEval, {
       type: "ENGINE_OUTPUT",
+      sideToMove: "w",
       info: {
         depth: 3,
         nps: 50000,
@@ -159,6 +160,7 @@ describe("engineReducer batch analysis", () => {
   it("updates evaluation at sufficient depth", () => {
     const afterHighDepth = engineReducer(initialEngineState, {
       type: "ENGINE_OUTPUT",
+      sideToMove: "w",
       info: {
         depth: 10,
         nps: 500000,

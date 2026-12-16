@@ -13,6 +13,7 @@ import { useGameContext } from "@/context"
 import { buildMoveAnalysis, getTerminalScore } from "@/lib/chess/move-analysis"
 import { analysisCache } from "@/lib/engine/analysis-cache"
 import { ENGINE_URL } from "@/lib/engine/engine-url"
+import { getSideToMove } from "@/lib/engine/eval"
 import type { EngineLine, EngineScore } from "@/context/engine-context"
 import type { ParsedBestMove } from "@/lib/engine/types"
 import {
@@ -215,6 +216,7 @@ export function useEngineWorker() {
           depth: cached.depth,
           lines: cached.lines,
           final,
+          sideToMove: getSideToMove(fen),
         })
       })
       if (final) {
@@ -238,7 +240,11 @@ export function useEngineWorker() {
           if (lifeRef.current !== life) return
           if (searchFenRef.current !== fenRef.current) return
           startTransition(() => {
-            dispatch({ type: "ENGINE_OUTPUT", info })
+            dispatch({
+              type: "ENGINE_OUTPUT",
+              info,
+              sideToMove: getSideToMove(fen),
+            })
           })
           if (info.depth < cachedDepthRef.current) return
           pvScoresRef.current[info.multipv] = info.score
@@ -275,7 +281,11 @@ export function useEngineWorker() {
     if (terminal) {
       pvScoresRef.current[1] = terminal
       startTransition(() => {
-        dispatch({ type: "ENGINE_TERMINAL_POSITION", score: terminal })
+        dispatch({
+          type: "ENGINE_TERMINAL_POSITION",
+          score: terminal,
+          sideToMove: getSideToMove(fen),
+        })
       })
       return
     }
