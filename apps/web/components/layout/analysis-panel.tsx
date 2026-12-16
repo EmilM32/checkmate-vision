@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
+import { DEFAULT_POSITION } from "chess.js"
 import { ChevronDown, ChevronUp, Cpu, Eye, EyeOff, Play } from "lucide-react"
 
 import { Button } from "@workspace/ui/components/button"
@@ -20,6 +21,7 @@ import { useEngine } from "@/hooks/use-engine"
 import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
 import { Preferences } from "@/components/layout/preferences"
+import { StartCard } from "@/components/layout/start-card"
 import { useUI } from "@/hooks/use-ui"
 
 export function AnalysisPanel() {
@@ -32,9 +34,14 @@ export function AnalysisPanel() {
     requestBatchAnalysis,
   } = useEngine()
   const { state: uiState, dispatch } = useUI()
-  // Until the user toggles it, the import section is open while there is
-  // nothing to analyse, so loading a game is the obvious first step.
+  // A custom FEN with no moves keeps the import section. Empty start uses the
+  // start card instead, so a previous toggle does not stick.
+  const isEmptyStart =
+    state.history.length === 0 && state.initialFen === DEFAULT_POSITION
   const [importToggled, setImportToggled] = useState<boolean | null>(null)
+  if (isEmptyStart && importToggled !== null) {
+    setImportToggled(null)
+  }
   const showImportInputs = importToggled ?? state.history.length === 0
 
   const isRevealAvailable = uiState.guessMode && !engineState.guessRevealed
@@ -64,7 +71,12 @@ export function AnalysisPanel() {
 
   return (
     <Card className="flex h-full min-h-0 flex-col overflow-hidden">
-      <CardHeader className="space-y-2 border-b border-border/50">
+      {isEmptyStart ? (
+        <div className="shrink-0 px-4 lg:hidden">
+          <StartCard />
+        </div>
+      ) : null}
+      <CardHeader className="space-y-2 border-b border-border/50 max-lg:order-2">
         <div className="flex h-7 items-center justify-between gap-2">
           <h1 className="font-heading text-base font-semibold tracking-tight text-foreground">
             CheckMate Vision
@@ -149,7 +161,7 @@ export function AnalysisPanel() {
           </Tooltip>
         </div>
       </CardHeader>
-      <CardContent className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden p-0">
+      <CardContent className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden p-0 max-lg:order-3">
         <div
           className="border-b border-border/50 px-4 py-3"
           data-testid="engine-position"
@@ -157,6 +169,11 @@ export function AnalysisPanel() {
         >
           <PVLines />
         </div>
+        {isEmptyStart ? (
+          <div className="hidden shrink-0 border-b border-border/50 px-4 py-3 lg:block">
+            <StartCard />
+          </div>
+        ) : null}
 
         {/* Game analysis progress (hidden until one is started) and the
             summary of a fully analysed game. */}
@@ -199,39 +216,42 @@ export function AnalysisPanel() {
           <MoveList />
         </div>
 
-        {/* Collapsible import inputs (PGN / FEN) */}
-        <div className="border-t border-border/50">
-          <button
-            type="button"
-            onClick={() => setImportToggled(!showImportInputs)}
-            aria-expanded={showImportInputs}
-            className="flex w-full items-center justify-between px-4 py-2 text-sm font-medium text-foreground transition-colors hover:text-foreground"
-          >
-            <span>{t("inputs.importGame")}</span>
-            {showImportInputs ? (
-              <ChevronDown className="size-4" />
-            ) : (
-              <ChevronUp className="size-4" />
-            )}
-          </button>
-          <AnimatePresence initial={false}>
-            {showImportInputs ? (
-              <motion.div
-                key="import-inputs"
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-                className="overflow-hidden"
-              >
-                <div className="space-y-3 px-4 pb-3">
-                  <PGNInput />
-                  <FENInput />
-                </div>
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
-        </div>
+        {/* Collapsible import inputs (PGN / FEN). Hidden on an empty start,
+            where the start card is the only form. */}
+        {isEmptyStart ? null : (
+          <div className="border-t border-border/50">
+            <button
+              type="button"
+              onClick={() => setImportToggled(!showImportInputs)}
+              aria-expanded={showImportInputs}
+              className="flex w-full items-center justify-between px-4 py-2 text-sm font-medium text-foreground transition-colors hover:text-foreground"
+            >
+              <span>{t("inputs.importGame")}</span>
+              {showImportInputs ? (
+                <ChevronDown className="size-4" />
+              ) : (
+                <ChevronUp className="size-4" />
+              )}
+            </button>
+            <AnimatePresence initial={false}>
+              {showImportInputs ? (
+                <motion.div
+                  key="import-inputs"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  className="overflow-hidden"
+                >
+                  <div className="space-y-3 px-4 pb-3">
+                    <PGNInput />
+                    <FENInput />
+                  </div>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+          </div>
+        )}
       </CardContent>
     </Card>
   )

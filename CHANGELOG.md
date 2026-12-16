@@ -6,6 +6,13 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ## [Unreleased]
 
+### Added
+
+- An empty board opens on a start card: paste a PGN, load the sample game
+  (Kasparov – Topalov, Wijk aan Zee 1999), or set a FEN. The import section
+  stays hidden until a game or a custom position is on the board, and the
+  empty move list points at that card.
+
 ### Fixed
 
 - A visible FEN or PGN error follows a language switch. The field keeps the

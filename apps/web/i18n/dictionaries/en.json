@@ -56,8 +56,17 @@
     "fenLabelHint": " – starting position in FEN notation",
     "pgnLabelHint": " – game record in PGN format"
   },
+  "start": {
+    "title": "Paste PGN or FEN",
+    "description": "Paste a game record (PGN) to see an evaluation of every move.",
+    "or": "or",
+    "loadSample": "Load the sample game",
+    "sampleCaption": "Sample: Kasparov – Topalov, 1999",
+    "setFromFen": "Set a position from FEN"
+  },
   "analysis": {
-    "noMovesYet": "No moves yet. Play a move on the board or load a game below.",
+    "noMovesYetAbove": "No moves yet. Paste a PGN above or load the sample game.",
+    "noMovesYetSide": "No moves yet. Paste a PGN on the right or load the sample game.",
     "guessEvalHidden": "Guess mode active. Reveal analysis to inspect evaluation chart.",
     "guessLinesHidden": "Guess mode active. Reveal analysis to view engine lines.",
     "engineLines": "Engine Lines",

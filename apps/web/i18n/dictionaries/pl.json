@@ -56,8 +56,17 @@
     "fenLabelHint": " – pozycja startowa w zapisie FEN",
     "pgnLabelHint": " – zapis partii w formacie PGN"
   },
+  "start": {
+    "title": "Wklej PGN lub FEN",
+    "description": "Wklej zapis partii (PGN), żeby zobaczyć ocenę każdego ruchu.",
+    "or": "albo",
+    "loadSample": "Wczytaj przykładową partię",
+    "sampleCaption": "Przykład: Kasparov – Topalov, 1999",
+    "setFromFen": "Ustaw pozycję z FEN"
+  },
   "analysis": {
-    "noMovesYet": "Brak ruchów. Zagraj ruch na szachownicy albo wczytaj partię poniżej.",
+    "noMovesYetAbove": "Brak ruchów. Wklej PGN powyżej albo wczytaj przykładową partię.",
+    "noMovesYetSide": "Brak ruchów. Wklej PGN po prawej albo wczytaj przykładową partię.",
     "guessEvalHidden": "Tryb zgadywania aktywny. Odkryj analizę, aby zobaczyć wykres oceny.",
     "guessLinesHidden": "Tryb zgadywania aktywny. Odkryj analizę, aby zobaczyć linie silnika.",
     "engineLines": "Linie silnika",
