@@ -45,6 +45,10 @@ export type BatchAnalysisState = {
 
 export type EngineState = {
   evaluation: EngineScore
+  // Side to move in the position `evaluation` was calculated for.
+  // A mate score of 0 has no sign. The board's side changes one render
+  // before that score is cleared, so the bar must not read the live turn.
+  evaluationTurn: "w" | "b" | null
   depth: number
   nps: number
   bestMove: string | null
@@ -66,6 +70,7 @@ export type PersistableEngineState = Pick<EngineState, "guessRevealed">
 
 export const initialEngineState: EngineState = {
   evaluation: null,
+  evaluationTurn: null,
   depth: 0,
   nps: 0,
   bestMove: null,
@@ -92,15 +97,20 @@ export const initialEngineState: EngineState = {
 export type EngineAction =
   | { type: "ENGINE_START_ANALYSIS" }
   | { type: "ENGINE_NEW_POSITION" }
-  | { type: "ENGINE_OUTPUT"; info: ParsedInfoLine }
+  | { type: "ENGINE_OUTPUT"; info: ParsedInfoLine; sideToMove: "w" | "b" }
   | { type: "ENGINE_BESTMOVE"; bestMove: ParsedBestMove }
-  | { type: "ENGINE_TERMINAL_POSITION"; score: EngineScore }
+  | {
+      type: "ENGINE_TERMINAL_POSITION"
+      score: EngineScore
+      sideToMove: "w" | "b"
+    }
   | {
       type: "ENGINE_SHOW_CACHED"
       depth: number
       lines: EngineLine[]
       // The cached search is final; no live search follows.
       final: boolean
+      sideToMove: "w" | "b"
     }
   | { type: "ENGINE_READY" }
   | { type: "ENGINE_ERROR"; error: string }
@@ -155,6 +165,7 @@ export function engineReducer(
       const isAnalyzing = state.error ? false : true
       if (
         state.evaluation === null &&
+        state.evaluationTurn === null &&
         state.depth === 0 &&
         state.nps === 0 &&
         state.bestMove === null &&
@@ -168,6 +179,7 @@ export function engineReducer(
       return {
         ...state,
         evaluation: null,
+        evaluationTurn: null,
         depth: 0,
         nps: 0,
         pvLines: [],
@@ -207,26 +219,33 @@ export function engineReducer(
         depth: info.depth,
         nps: info.nps,
         evaluation: shouldUpdateEval ? info.score : state.evaluation,
+        evaluationTurn: shouldUpdateEval
+          ? action.sideToMove
+          : state.evaluationTurn,
         pvLines: newLines,
       }
     }
 
-    case "ENGINE_SHOW_CACHED":
+    case "ENGINE_SHOW_CACHED": {
+      const cachedScore = action.lines[0]?.score ?? null
       return {
         ...state,
         depth: action.depth,
         nps: 0,
         pvLines: action.lines,
-        evaluation: action.lines[0]?.score ?? state.evaluation,
+        evaluation: cachedScore ?? state.evaluation,
+        evaluationTurn: cachedScore ? action.sideToMove : state.evaluationTurn,
         bestMove: action.lines[0]?.pv[0] ?? null,
         isAnalyzing: !action.final,
         cachedDepth: action.depth,
       }
+    }
 
     case "ENGINE_TERMINAL_POSITION":
       return {
         ...state,
         evaluation: action.score,
+        evaluationTurn: action.score ? action.sideToMove : null,
         depth: 0,
         nps: 0,
         pvLines: [],
@@ -243,6 +262,7 @@ export function engineReducer(
         isAnalyzing: false,
         retryRequested: false,
         evaluation: null,
+        evaluationTurn: null,
         depth: 0,
         nps: 0,
         bestMove: null,

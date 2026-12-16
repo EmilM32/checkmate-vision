@@ -15,6 +15,16 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
   is the same object when the position does not change. The keyboard listener
   stays mounted for the life of the page. Holding an arrow still publishes at
   most every 100 ms; that cap stays until the keyboard repro is measured again.
+- Leaving a checkmate no longer flips the evaluation bar onto the other side.
+  A mate score of 0 has no sign, and the bar was resolving it with whoever is
+  to move on the board now. That side changes as soon as you step away, one
+  render before the old score is cleared, so a bar at 99% for White's mate
+  jumped to 1%. The bar then held that flipped fill until the next score
+  arrived: a full black bar for about 160 ms when motion is reduced, and a
+  short move the wrong way when the fill animates. The score now keeps the
+  side to move of the position it was calculated for. The fill stays on the
+  mating side, then moves from there to the new evaluation. The same holds
+  when Black is the one delivering mate.
 - Stepping quickly through a game with the engine on no longer hits React's
   update limit ("Maximum update depth exceeded", error #185). Each arrow key
   committed a discrete update while the board, the move list, or an engine

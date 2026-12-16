@@ -59,7 +59,13 @@ export function EvalBar() {
 
   const score = state.evaluation
   const engineFailed = Boolean(state.error)
-  const livePct = score ? evalToPercent(score, gameState.turn) : null
+  // Mate 0 has no sign. It belongs to the position that produced it, whose
+  // side to move is `evaluationTurn`. The board's side changes one render
+  // before that score is cleared; resolving the old score against the new
+  // side flips the fill (99% becomes 1%) and the hold then keeps the wrong
+  // side until the next score arrives.
+  const scoreTurn = state.evaluationTurn ?? gameState.turn
+  const livePct = score ? evalToPercent(score, scoreTurn) : null
   const [hold, setHold] = useState({ pct: 50, neutral: false })
   if (engineFailed && (hold.pct !== 50 || !hold.neutral)) {
     setHold({ pct: 50, neutral: true })
@@ -80,7 +86,7 @@ export function EvalBar() {
     }, CALC_FILL_MS)
     return () => clearTimeout(timer)
   }, [engineFailed, livePct, gameState.fen])
-  const whiteBetter = isWhiteBetter(score, gameState.turn)
+  const whiteBetter = isWhiteBetter(score, scoreTurn)
   const whiteOnBottom = !uiState.boardFlipped
   const evalDir = whiteOnBottom ? "0deg" : "180deg"
   // Far end of the side that is ahead, as on Lichess and Chess.com.
