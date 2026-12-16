@@ -16,30 +16,31 @@ export function PGNInput() {
   const errorId = useId()
 
   const [value, setValue] = useState("")
-  const [error, setError] = useState<string | null>(null)
+  // The key, not the sentence: a language switch re-renders this text.
+  const [errorKey, setErrorKey] = useState<string | null>(null)
   const [errorAttempt, setErrorAttempt] = useState(0)
 
   const isBatchRunning = engineState.batch.status === "running"
 
-  function reportError(message: string) {
-    setError(message)
+  function reportError(key: string) {
+    setErrorKey(key)
     setErrorAttempt((attempt) => attempt + 1)
   }
 
   function handleLoadPgn() {
     const parsed = parsePgn(value)
     if (!parsed.ok) {
-      reportError(t(parsed.error))
+      reportError(parsed.error)
       return
     }
 
     const ok = loadPgnGame(parsed.data)
     if (!ok) {
-      reportError(t("errors.gameLoadFailed"))
+      reportError("errors.gameLoadFailed")
       return
     }
 
-    setError(null)
+    setErrorKey(null)
     setValue(parsed.data.pgn)
     clearBatchAnalysis()
   }
@@ -56,21 +57,26 @@ export function PGNInput() {
         className="min-h-20 font-mono"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
+        aria-invalid={errorKey ? true : undefined}
+        aria-describedby={errorKey ? errorId : undefined}
         disabled={isBatchRunning}
       />
-      {error ? (
+      {errorKey ? (
         <p
           key={errorAttempt}
           id={errorId}
           role="alert"
           className="text-sm text-destructive"
         >
-          {error}
+          {t(errorKey)}
         </p>
       ) : null}
-      <Button size="sm" onClick={handleLoadPgn} disabled={isBatchRunning}>
+      <Button
+        size="sm"
+        className="h-11"
+        onClick={handleLoadPgn}
+        disabled={isBatchRunning}
+      >
         {t("inputs.loadPgn")}
       </Button>
     </div>

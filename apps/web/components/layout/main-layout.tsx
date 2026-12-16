@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useRef, useState, useSyncExternalStore } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import {
   Card,
@@ -26,7 +26,19 @@ import { useI18n } from "@/hooks/use-i18n"
 import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion"
 import { useUI } from "@/hooks/use-ui"
 import { exportBoardToPng } from "@/lib/export/board-export"
-import { clearPersistedSession } from "@/lib/persistence/session-storage"
+import {
+  clearPersistedSession,
+  subscribeDiscardedSession,
+  wasSessionDiscarded,
+} from "@/lib/persistence/session-storage"
+
+function useDiscardedSession() {
+  return useSyncExternalStore(
+    subscribeDiscardedSession,
+    wasSessionDiscarded,
+    () => false
+  )
+}
 
 type MobileTab = "analysis" | "moves" | "chart"
 
@@ -63,6 +75,7 @@ export function MainLayout() {
   const { resetEngine } = useEngine()
   const { state: uiState, dispatch: uiDispatch } = useUI()
   const reduceMotion = usePrefersReducedMotion()
+  const sessionDiscarded = useDiscardedSession()
 
   const handleExport = useCallback(async () => {
     if (!boardExportRef.current) return
@@ -85,11 +98,29 @@ export function MainLayout() {
   const bottomPlayerColor = uiState.boardFlipped ? "black" : "white"
 
   return (
-    <main className="min-h-svh p-2 md:p-4 lg:h-svh lg:overflow-hidden lg:p-5">
+    <main
+      className={
+        sessionDiscarded
+          ? "flex min-h-svh flex-col gap-3 p-2 md:p-4 lg:h-svh lg:overflow-hidden lg:p-5"
+          : "min-h-svh p-2 md:p-4 lg:h-svh lg:overflow-hidden lg:p-5"
+      }
+    >
+      {sessionDiscarded ? (
+        <p
+          role="status"
+          className="shrink-0 rounded-md border border-border/60 bg-muted/25 p-2 text-sm leading-snug text-muted-foreground"
+        >
+          {t("session.restoreFailed")}
+        </p>
+      ) : null}
       <div
         data-testid="layout-shell"
         data-reduced-motion-flat=""
-        className="flex w-full flex-col gap-3 lg:h-full lg:flex-row lg:items-stretch lg:justify-center lg:gap-4"
+        className={
+          sessionDiscarded
+            ? "flex min-h-0 w-full flex-1 flex-col gap-3 lg:flex-row lg:items-stretch lg:justify-center lg:gap-4"
+            : "flex w-full flex-col gap-3 lg:h-full lg:flex-row lg:items-stretch lg:justify-center lg:gap-4"
+        }
       >
           {/* Wide screens: chart and moves left of the board. */}
           <div className="hidden w-64 shrink-0 min-[1800px]:w-96 xl:block 2xl:w-80">
