@@ -1,6 +1,13 @@
 "use client"
 
-import { Fragment, useEffect, useRef, type RefObject } from "react"
+import {
+  Fragment,
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  type RefObject,
+} from "react"
 
 import { ScrollArea } from "@workspace/ui/components/scroll-area"
 import { CornerUpLeft, X } from "lucide-react"
@@ -52,7 +59,7 @@ function buildMoveRows(history: MoveEntry[], initialFen: string): MoveRow[] {
   return rows
 }
 
-function MoveButton({
+const MoveButton = memo(function MoveButton({
   entry,
   isActive,
   showClassification,
@@ -109,7 +116,7 @@ function MoveButton({
       ) : null}
     </button>
   )
-}
+})
 
 // The side line under the main move it replaces, Lichess-style:
 // "(10... Nd7 11. Qb3 Qe7)", with buttons to return to the game or drop it.
@@ -210,6 +217,17 @@ export function MoveList() {
   const analysisVisible = !uiState.guessMode || engineState.guessRevealed
   const activeRef = useRef<HTMLButtonElement>(null)
   const reduceMotion = usePrefersReducedMotion()
+  const handleSelect = useCallback(
+    (ply: number) => {
+      goToMove(ply)
+    },
+    [goToMove]
+  )
+  const variation = state.variation
+  const backToGame = useCallback(() => {
+    if (!variation) return
+    goToMove(variation.branchIndex)
+  }, [variation, goToMove])
 
   useEffect(() => {
     activeRef.current?.scrollIntoView({
@@ -228,9 +246,7 @@ export function MoveList() {
   }
 
   const rows = buildMoveRows(state.history, state.initialFen)
-  const handleSelect = (ply: number) => goToMove(ply)
   // The variation is listed under the row of the main move it replaces.
-  const variation = state.variation
   const variationRow = variation
     ? (rows.find((row) =>
         [row.white?.ply, row.black?.ply].includes(variation.branchIndex + 1)
@@ -276,7 +292,7 @@ export function MoveList() {
                 activeRef={activeRef}
                 showClassification={analysisVisible}
                 onSelect={goToVariationMove}
-                onBack={() => goToMove(variation.branchIndex)}
+                onBack={backToGame}
                 onDelete={deleteVariation}
               />
             ) : null}

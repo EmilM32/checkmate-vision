@@ -43,10 +43,13 @@ export function useBoardKeyboard() {
     if (shown === next.index) pending.current = null
   }, [game.state.currentMoveIndex, game.state.variationIndex])
 
+  // Mounted once. Navigation callbacks are stable and this ref sees the
+  // latest game, so a move does not tear the listener down and subscribe again.
   useEffect(() => {
     const live = () => {
       const { state } = gameRef.current
-      const variation = state.variation !== null && state.variationIndex !== null
+      const variation =
+        state.variation !== null && state.variationIndex !== null
       return {
         index: variation ? state.variationIndex! : state.currentMoveIndex,
         variation,
