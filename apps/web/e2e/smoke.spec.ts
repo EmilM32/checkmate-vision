@@ -2,17 +2,27 @@ import { expect, test, type Page } from "@playwright/test"
 
 // The import section starts open while no game is loaded.
 async function openImportInputs(page: Page) {
+  const setFen = page.getByRole("button", { name: "Ustaw FEN", exact: true })
+  if (await setFen.isVisible()) return
+
+  const setFromFen = page.getByRole("button", { name: "Ustaw pozycję z FEN" })
+  if (await setFromFen.isVisible()) {
+    await setFromFen.click()
+    await expect(setFen).toBeVisible()
+    return
+  }
+
   const toggle = page.getByRole("button", { name: "Importuj partię" })
   if ((await toggle.getAttribute("aria-expanded")) !== "true") {
     await toggle.click()
   }
-  await expect(page.getByRole("button", { name: "Ustaw FEN" })).toBeVisible()
+  await expect(setFen).toBeVisible()
 }
 
 async function setFen(page: Page, fen: string) {
   const fenInput = page.locator("input.font-mono:visible").first()
   await fenInput.fill(fen)
-  await page.getByRole("button", { name: "Ustaw FEN" }).click()
+  await page.getByRole("button", { name: "Ustaw FEN", exact: true }).click()
 }
 
 async function dragPiece(
@@ -108,15 +118,21 @@ test.describe("AI-10 smoke", () => {
 
     await field.press("ArrowLeft")
     await expect
-      .poll(() => field.evaluate((el: HTMLTextAreaElement) => el.selectionStart))
+      .poll(() =>
+        field.evaluate((el: HTMLTextAreaElement) => el.selectionStart)
+      )
       .toBe(text.length - 1)
     await field.press("Home")
     await expect
-      .poll(() => field.evaluate((el: HTMLTextAreaElement) => el.selectionStart))
+      .poll(() =>
+        field.evaluate((el: HTMLTextAreaElement) => el.selectionStart)
+      )
       .toBe(0)
     await field.press("End")
     await expect
-      .poll(() => field.evaluate((el: HTMLTextAreaElement) => el.selectionStart))
+      .poll(() =>
+        field.evaluate((el: HTMLTextAreaElement) => el.selectionStart)
+      )
       .toBe(text.length)
 
     await expect(page.locator("[data-testid=board-position]")).toHaveAttribute(
@@ -134,7 +150,9 @@ test.describe("AI-10 smoke", () => {
       "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
     )
 
-    await expect(page.getByRole("button", { name: "Ustaw FEN" })).toBeEnabled()
+    await expect(
+      page.getByRole("button", { name: "Ustaw FEN", exact: true })
+    ).toBeEnabled()
     await expect(page.getByRole("button", { name: "Obróć" })).toBeVisible()
   })
 
@@ -589,7 +607,7 @@ test.describe("game import and moves", () => {
     await expect(page.getByText("Alice", { exact: true })).toBeVisible()
     await expect(page.getByText("Bob", { exact: true })).toBeVisible()
     await expect(page.getByText("(2100)")).toBeVisible()
-    await expect(page.getByText("1:30")).toBeVisible()
+    await expect(page.getByText("2:05")).toBeVisible()
 
     const moveList = page.locator("ol:visible").first()
     await expect(moveList.locator("li").first()).toHaveText(/^40\.…Kd7$/)

@@ -73,7 +73,7 @@ export function PGNInput() {
       ) : null}
       <Button
         size="sm"
-        className="h-11"
+        className="h-9 touch-or-narrow:h-11"
         onClick={handleLoadPgn}
         disabled={isBatchRunning}
       >

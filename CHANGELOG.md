@@ -6,6 +6,14 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ## [Unreleased]
 
+### Added
+
+- An empty board opens on a start card: paste a PGN, load the sample game
+  (Kasparov – Topalov, Wijk aan Zee 1999), or set a FEN. The import section
+  stays hidden until a game or a custom position is on the board, and the
+  empty move list points at that card. Load PGN and the sample button are
+  36px with a mouse on a wide screen, and 44px on touch or a narrow screen.
+
 ### Fixed
 
 - Arrow keys apply each step to the latest position. A fast repeat used to

@@ -218,16 +218,16 @@ async function loadLongGame(page: Page) {
     .first()
     .waitFor({ timeout: 30_000 })
 
-  const toggle = page.getByRole("button", { name: "Importuj partię" })
-  if ((await toggle.getAttribute("aria-expanded")) !== "true") {
-    await toggle.click()
+  const field = page.locator('textarea[placeholder="Wklej PGN..."]:visible')
+  if (!(await field.isVisible())) {
+    const toggle = page.getByRole("button", { name: "Importuj partię" })
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+      await toggle.click()
+    }
   }
-  await page.locator('textarea[placeholder="Wklej PGN..."]:visible').fill(LONG_PGN)
+  await field.fill(LONG_PGN)
   await page.getByRole("button", { name: "Wczytaj PGN" }).click()
-  await page
-    .locator("ol:visible button", { hasText: /^e4$/ })
-    .first()
-    .waitFor()
+  await page.locator("ol:visible button", { hasText: /^e4$/ }).first().waitFor()
 }
 
 async function expectHeldArrow(
@@ -321,13 +321,14 @@ test.describe("reduced motion layout", () => {
       .first()
       .waitFor({ timeout: 30_000 })
 
-    const toggle = page.getByRole("button", { name: "Importuj partię" })
-    if ((await toggle.getAttribute("aria-expanded")) !== "true") {
-      await toggle.click()
+    const field = page.locator('textarea[placeholder="Wklej PGN..."]:visible')
+    if (!(await field.isVisible())) {
+      const toggle = page.getByRole("button", { name: "Importuj partię" })
+      if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+        await toggle.click()
+      }
     }
-    await page
-      .locator('textarea[placeholder="Wklej PGN..."]:visible')
-      .fill(LONG_PGN)
+    await field.fill(LONG_PGN)
     await page.getByRole("button", { name: "Wczytaj PGN" }).click()
     await page
       .locator("ol:visible button", { hasText: /^e4$/ })

@@ -238,8 +238,9 @@ export function MoveList() {
 
   if (state.history.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-        {t("analysis.noMovesYet")}
+      <div className="flex h-full items-center justify-center px-2 text-center text-sm text-muted-foreground">
+        <p className="xl:hidden">{t("analysis.noMovesYetAbove")}</p>
+        <p className="hidden xl:block">{t("analysis.noMovesYetSide")}</p>
       </div>
     )
   }
