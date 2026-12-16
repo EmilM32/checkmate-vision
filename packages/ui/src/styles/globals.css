@@ -33,6 +33,7 @@
     --color-secondary-foreground: var(--secondary-foreground);
     --color-secondary: var(--secondary);
     --color-primary-foreground: var(--primary-foreground);
+    --color-primary-hover: var(--primary-hover);
     --color-primary: var(--primary);
     --color-popover-foreground: var(--popover-foreground);
     --color-popover: var(--popover);
@@ -59,6 +60,8 @@
     --popover-foreground: oklch(0.148 0.004 228.8);
     --primary: oklch(0.508 0.118 165.612);
     --primary-foreground: oklch(0.979 0.021 166.113);
+    /* Opaque darkening. primary/80 over the page measured 3.51:1. */
+    --primary-hover: color-mix(in oklch, var(--primary) 88%, black);
     --secondary: oklch(0.967 0.001 286.375);
     --secondary-foreground: oklch(0.21 0.006 285.885);
     --muted: oklch(0.963 0.002 197.1);
@@ -106,6 +109,8 @@
     --popover-foreground: oklch(0.987 0.002 197.1);
     --primary: oklch(0.432 0.095 166.913);
     --primary-foreground: oklch(0.979 0.021 166.113);
+    /* Opaque lightening. Stays at least 4.5:1 with the light label. */
+    --primary-hover: color-mix(in oklch, var(--primary) 90%, white);
     --secondary: oklch(0.274 0.006 286.033);
     --secondary-foreground: oklch(0.985 0 0);
     --muted: oklch(0.275 0.011 216.9);

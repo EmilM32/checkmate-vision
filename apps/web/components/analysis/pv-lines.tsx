@@ -72,13 +72,13 @@ export function PVLines() {
     return (
       <div
         role="alert"
-        className="flex items-center justify-between gap-2 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        className="flex items-center justify-between gap-2 rounded-md px-3 py-2 text-sm text-destructive"
       >
         <span>{t(engineState.error)}</span>
         <Button
           size="sm"
           variant="outline"
-          className="h-7 shrink-0"
+          className="h-11 shrink-0"
           onClick={retryEngine}
         >
           {t("common.retry")}

@@ -14,6 +14,28 @@ import { buildPgn } from "@/lib/chess/game-line"
 export const SESSION_STORAGE_KEY = "checkmate-vision:session"
 export const SESSION_SCHEMA_VERSION = 3
 
+// True only after this page load drops a stored session because the game
+// cannot be read. Silent repairs never set it. It is memory-only, so a
+// refresh after the bad value is gone does not show the notice again.
+const discardedSessionListeners = new Set<() => void>()
+let discardedSession = false
+
+function markDiscardedSession() {
+  discardedSession = true
+  for (const listener of discardedSessionListeners) listener()
+}
+
+export function subscribeDiscardedSession(listener: () => void) {
+  discardedSessionListeners.add(listener)
+  return () => {
+    discardedSessionListeners.delete(listener)
+  }
+}
+
+export function wasSessionDiscarded() {
+  return discardedSession
+}
+
 type PersistedSessionShape<Version extends number> = {
   schemaVersion: Version
   savedAt: string
@@ -439,6 +461,7 @@ export function readPersistedSession(): PersistedSession | null {
 
     if (!migrated) {
       window.localStorage.removeItem(SESSION_STORAGE_KEY)
+      markDiscardedSession()
       return null
     }
 
@@ -458,6 +481,7 @@ export function readPersistedSession(): PersistedSession | null {
     return migrated
   } catch {
     window.localStorage.removeItem(SESSION_STORAGE_KEY)
+    markDiscardedSession()
     return null
   }
 }

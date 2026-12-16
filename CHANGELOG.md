@@ -15,6 +15,19 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
   is the same object when the position does not change. The keyboard listener
   stays mounted for the life of the page. Holding an arrow still publishes at
   most every 100 ms; that cap stays until the keyboard repro is measured again.
+- A visible FEN or PGN error follows a language switch. The field keeps the
+  message key and translates it when it draws.
+- "Set FEN" and "Load PGN" are 44px tall. The primary button hover is an
+  opaque mix of the primary colour, so the label stays at least 4.5:1 in both
+  themes. `primary` at 80% opacity over the page had fallen to 3.51:1.
+- The engine error text sits on the card, without the `bg-destructive/10`
+  tint that dropped it under 4.5:1 in the light theme. "Try again" is 44px
+  tall.
+- When a saved game is dropped because the starting position or the moves
+  cannot be read, that start shows a one-time status: the save was damaged,
+  and the PGN or FEN has to be loaded again. Repairs of names, the engine
+  flag, the timestamp, and the current move stay quiet. The note is kept in
+  memory only, so a refresh does not show it again.
 - Leaving a checkmate no longer flips the evaluation bar onto the other side.
   A mate score of 0 has no sign, and the bar was resolving it with whoever is
   to move on the board now. That side changes as soon as you step away, one
