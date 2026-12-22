@@ -31,6 +31,7 @@
     "confirm": "Start over"
   },
   "heatmap": {
+    "loadFailed": "The heatmap could not be loaded.",
     "modeNet": "Net control",
     "modeSplit": "Split control",
     "modeNetShort": "Net",
@@ -74,6 +75,7 @@
     "setFromFen": "Set a position from FEN"
   },
   "analysis": {
+    "chartLoadFailed": "The chart could not be loaded.",
     "noMovesYetTab": "No moves yet. Paste a PGN in the “Analysis” tab or load the sample game.",
     "noMovesYetAbove": "No moves yet. Paste a PGN above or load the sample game.",
     "noMovesYetSide": "No moves yet. Paste a PGN on the right or load the sample game.",

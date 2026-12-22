@@ -812,6 +812,146 @@ test.describe("language", () => {
   })
 })
 
+test.describe("code loaded on first use", () => {
+  type Part = "chart" | "heatmap"
+  type Mode = "pass" | "hold" | "block"
+
+  /** Watches the scripts that carry the chart library and the heatmap. */
+  async function watchParts(page: Page) {
+    const requested = new Set<Part>()
+    const control = { mode: "pass" as Mode, release: () => {} }
+    await page.route("**/_next/static/**/*.js*", async (route) => {
+      const response = await route.fetch()
+      const body = await response.text()
+      const parts: Part[] = []
+      if (body.includes("recharts-surface")) parts.push("chart")
+      if (body.includes("board-overlay-heatmap")) parts.push("heatmap")
+      parts.forEach((part) => requested.add(part))
+      if (parts.length > 0 && control.mode === "block") return route.abort()
+      if (parts.length > 0 && control.mode === "hold") {
+        await new Promise<void>((resolve) => {
+          control.release = resolve
+        })
+      }
+      await route.fulfill({ response, body })
+    })
+    return { requested, control }
+  }
+
+  const button = (page: Page, name: string) =>
+    page.getByRole("button", { name, exact: true }).filter({ visible: true })
+
+  for (const width of [1440, 390]) {
+    test(`downloads the chart and the heatmap when opened, at ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      const { requested, control } = await watchParts(page)
+      await page.goto("/")
+      await expect(page.locator("[data-piece]").first()).toBeVisible()
+      await page.waitForLoadState("networkidle")
+      expect([...requested]).toEqual([])
+
+      const board = page.locator("main section").first()
+      const before = await board.boundingBox()
+      const heatmap = page.locator(".board-overlay-heatmap")
+      control.mode = "hold"
+      await button(page, "Heatmapa").click()
+      await expect.poll(() => [...requested]).toEqual(["heatmap"])
+      expect(await board.boundingBox()).toEqual(before)
+      control.release()
+      await expect(heatmap).toBeVisible()
+      expect(await board.boundingBox()).toEqual(before)
+
+      await button(page, "Wykres").click()
+      await expect.poll(() => requested.has("chart")).toBe(true)
+      const skeleton = page
+        .locator(".h-36 [data-slot=skeleton]")
+        .filter({ visible: true })
+      await expect(skeleton).toBeVisible()
+      const frame = page.locator(".h-36").filter({ visible: true })
+      // The row opens with a 200 ms animation; measure it at rest.
+      await expect
+        .poll(() => frame.evaluate((node) => node.parentElement!.clientHeight))
+        .toBe(144)
+      const waiting = await frame.boundingBox()
+      expect(await board.boundingBox()).toEqual(before)
+      control.release()
+      await expect(
+        page.locator(".recharts-surface").filter({ visible: true })
+      ).toBeVisible()
+      expect(await frame.boundingBox()).toEqual(waiting)
+      expect(await board.boundingBox()).toEqual(before)
+    })
+  }
+
+  test("opens both again from a saved session", async ({ page }) => {
+    await page.goto("/")
+    await button(page, "Heatmapa").click()
+    await button(page, "Wykres").click()
+    const chart = page.locator(".recharts-surface").filter({ visible: true })
+    await expect(page.locator(".board-overlay-heatmap")).toBeVisible()
+    await expect(chart).toBeVisible()
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const raw = localStorage.getItem("checkmate-vision:session")
+          const ui = raw ? JSON.parse(raw).ui : null
+          return Boolean(ui?.showHeatmap && ui?.showEvalChart)
+        })
+      )
+      .toBe(true)
+
+    await page.reload()
+
+    await expect(page.locator(".board-overlay-heatmap")).toBeVisible()
+    await expect(chart).toBeVisible()
+  })
+
+  test("keeps the page and offers a retry when a download fails", async ({
+    page,
+  }) => {
+    const { control } = await watchParts(page)
+    await page.goto("/")
+    await expect(page.locator("[data-piece]").first()).toBeVisible()
+    control.mode = "block"
+    const alerts = page.locator("main [role=alert]").filter({ visible: true })
+
+    await button(page, "Heatmapa").click()
+    await expect(alerts).toContainText("Nie udało się wczytać heatmapy.", {
+      timeout: 15_000,
+    })
+    control.mode = "pass"
+    await alerts.getByRole("button", { name: "Spróbuj ponownie" }).focus()
+    await page.keyboard.press("Enter")
+    await expect(
+      page
+        .getByRole("group", { name: "Heatmapa", exact: true })
+        .filter({ visible: true })
+    ).toBeFocused()
+    await expect(page.locator(".board-overlay-heatmap")).toBeVisible()
+    await expect(alerts).toHaveCount(0)
+
+    control.mode = "block"
+    await button(page, "Wykres").click()
+    await expect(alerts).toContainText("Nie udało się wczytać wykresu.", {
+      timeout: 15_000,
+    })
+    await expect(page.locator("[data-piece]").first()).toBeVisible()
+    control.mode = "pass"
+    await alerts.getByRole("button", { name: "Spróbuj ponownie" }).focus()
+    await page.keyboard.press("Enter")
+    await expect(
+      page
+        .getByRole("group", { name: "Wykres", exact: true })
+        .filter({ visible: true })
+    ).toBeFocused()
+    await expect(
+      page.locator(".recharts-surface").filter({ visible: true })
+    ).toBeVisible()
+  })
+})
+
 test.describe("threefold repetition", () => {
   const NOTICE = "Trzykrotne powtórzenie – remis"
   const MOVES = "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8"

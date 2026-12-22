@@ -138,6 +138,9 @@ Expected length, "undefined"`. The pulse had no starting radius, so the
 
 ### Changed
 
+- The chart and the heatmap are downloaded when they are first opened, which takes
+  about 104 KB (gzip) of JavaScript off the first visit. If a download fails, a message
+  with "Try again" takes the place of the missing part and the board keeps working.
 - Phone layout: the navigation is centered under the board with the toolbar in its own
   row, the tabs are 48px tall, and the move list is only in the "Moves" tab, without a
   second heading. The evaluation bar stands 4px away from the rank digits. The layout

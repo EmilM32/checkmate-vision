@@ -31,6 +31,7 @@
     "confirm": "Zacznij od nowa"
   },
   "heatmap": {
+    "loadFailed": "Nie udało się wczytać heatmapy.",
     "modeNet": "Kontrola netto",
     "modeSplit": "Kontrola osobno",
     "modeNetShort": "Netto",
@@ -74,6 +75,7 @@
     "setFromFen": "Ustaw pozycję z FEN"
   },
   "analysis": {
+    "chartLoadFailed": "Nie udało się wczytać wykresu.",
     "noMovesYetTab": "Brak ruchów. Wklej PGN w zakładce „Analiza” albo wczytaj przykładową partię.",
     "noMovesYetAbove": "Brak ruchów. Wklej PGN powyżej albo wczytaj przykładową partię.",
     "noMovesYetSide": "Brak ruchów. Wklej PGN po prawej albo wczytaj przykładową partię.",
