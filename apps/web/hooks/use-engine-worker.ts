@@ -85,7 +85,8 @@ export function useEngineWorker() {
   const annotateMoveRef = useRef(annotateMove)
   const annotateVariationMoveRef = useRef(annotateVariationMove)
   const searchFenRef = useRef<string | null>(null)
-  const latestEvalRef = useRef<EngineScore>(null)
+  // The last best score and the position it belongs to.
+  const latestEvalRef = useRef<{ fen: string; score: EngineScore } | null>(null)
   const pvScoresRef = useRef<LineScoreMap>(emptyScores())
   const pendingMoveRef = useRef<PendingMoveClassification | null>(null)
   const previousGameRef = useRef(gameState)
@@ -143,7 +144,8 @@ export function useEngineWorker() {
 
     const pendingMove = pendingMoveRef.current
     const scoreAfter = pvScoresRef.current[1]
-    if (pendingMove && pendingMove.fenAfter === fen) {
+    // Without a score the move keeps waiting, in case its position returns.
+    if (pendingMove && pendingMove.fenAfter === fen && scoreAfter) {
       const analysis = buildMoveAnalysis({
         fenBefore: pendingMove.fenBefore,
         fenAfter: pendingMove.fenAfter,
@@ -166,7 +168,7 @@ export function useEngineWorker() {
       pendingMoveRef.current = null
     }
 
-    if (scoreAfter) latestEvalRef.current = scoreAfter
+    if (scoreAfter) latestEvalRef.current = { fen, score: scoreAfter }
     const bestMove: ParsedBestMove = {
       move: linesRef.current.get(1)?.pv[0] ?? null,
       ponder: null,
@@ -254,7 +256,7 @@ export function useEngineWorker() {
           })
           depthRef.current = Math.max(depthRef.current, info.depth)
           if (info.multipv === 1 && info.score) {
-            latestEvalRef.current = info.score
+            latestEvalRef.current = { fen, score: info.score }
           }
         },
         onDone: (result) => {
@@ -279,6 +281,8 @@ export function useEngineWorker() {
     const terminal = getTerminalScore(fen)
     if (terminal) {
       pvScoresRef.current[1] = terminal
+      // The board may have moved on while the engine was starting.
+      if (fen !== fenRef.current) return
       startTransition(() => {
         dispatch({
           type: "ENGINE_TERMINAL_POSITION",
@@ -399,6 +403,9 @@ export function useEngineWorker() {
   // classified once its position is analysed.
   useEffect(() => {
     const previous = previousGameRef.current
+    const latestEval = latestEvalRef.current
+    const scoreBefore =
+      latestEval?.fen === previous.fen ? latestEval.score : null
     const isOneNewMove =
       gameState.currentMoveIndex === previous.currentMoveIndex + 1 &&
       gameState.history.length === previous.history.length + 1
@@ -424,7 +431,7 @@ export function useEngineWorker() {
           moveIndex,
           fenBefore: previous.fen,
           fenAfter: moveEntry.fen,
-          scoreBefore: latestEvalRef.current,
+          scoreBefore,
         }
       }
     } else if (isNewVariationMove) {
@@ -436,7 +443,7 @@ export function useEngineWorker() {
           moveIndex,
           fenBefore: previous.fen,
           fenAfter: moveEntry.fen,
-          scoreBefore: latestEvalRef.current,
+          scoreBefore,
         }
       }
     }

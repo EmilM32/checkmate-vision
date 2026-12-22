@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useLayoutEffect, useMemo, useRef } from "react"
 import { Chess } from "chess.js"
 import { Button } from "@workspace/ui/components/button"
 
@@ -47,21 +47,74 @@ export function PVLines() {
   const { t } = useI18n()
   const { state } = useGame()
   const isDrawn = useMemo(() => isDrawnByRepetition(state), [state])
+  const panelRef = useRef<HTMLDivElement>(null)
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div
+      ref={panelRef}
+      role="group"
+      aria-label={t("analysis.engineLines")}
+      tabIndex={-1}
+      className="flex flex-col gap-1.5 rounded-md ring-offset-4 ring-offset-card outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
       {/* The engine knows one position, not the game, so its lines stay. */}
       {isDrawn ? (
         <p className="rounded-md bg-muted/50 px-3 py-2 text-sm font-medium text-foreground/80">
           {t("analysis.repetition")}
         </p>
       ) : null}
-      <EngineLines />
+      <EngineLines
+        onRetryGone={() => panelRef.current?.focus({ preventScroll: true })}
+      />
     </div>
   )
 }
 
-function EngineLines() {
+function EngineError({
+  message,
+  onRetry,
+  onRetryGone,
+}: {
+  message: string
+  onRetry: () => void
+  onRetryGone: () => void
+}) {
+  const { t } = useI18n()
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const onRetryGoneRef = useRef(onRetryGone)
+  useLayoutEffect(() => {
+    onRetryGoneRef.current = onRetryGone
+  })
+
+  // The button goes away once the engine is back. This cleanup runs while it
+  // is still in the document, so the focus moves instead of falling to body.
+  useLayoutEffect(() => {
+    const button = buttonRef.current
+    return () => {
+      if (button && button === document.activeElement) onRetryGoneRef.current()
+    }
+  }, [])
+
+  return (
+    <div
+      role="alert"
+      className="flex items-center justify-between gap-2 rounded-md px-3 py-2 text-sm text-destructive"
+    >
+      <span>{message}</span>
+      <Button
+        ref={buttonRef}
+        size="sm"
+        variant="outline"
+        className="h-11 shrink-0"
+        onClick={onRetry}
+      >
+        {t("common.retry")}
+      </Button>
+    </div>
+  )
+}
+
+function EngineLines({ onRetryGone }: { onRetryGone: () => void }) {
   const { t } = useI18n()
   const { state: engineState, retryEngine } = useEngine()
   const { state: gameState } = useGame()
@@ -89,20 +142,11 @@ function EngineLines() {
 
   if (engineState.error) {
     return (
-      <div
-        role="alert"
-        className="flex items-center justify-between gap-2 rounded-md px-3 py-2 text-sm text-destructive"
-      >
-        <span>{t(engineState.error)}</span>
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-11 shrink-0"
-          onClick={retryEngine}
-        >
-          {t("common.retry")}
-        </Button>
-      </div>
+      <EngineError
+        message={t(engineState.error)}
+        onRetry={retryEngine}
+        onRetryGone={onRetryGone}
+      />
     )
   }
 

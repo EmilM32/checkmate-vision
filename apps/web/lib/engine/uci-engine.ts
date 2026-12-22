@@ -155,14 +155,17 @@ export class UciEngine {
     handlers?: SearchHandlers
   ): Promise<SearchResult> {
     if (this.stopped) return Promise.reject(new EngineFailure("terminated"))
-    if (this.pending || this.booting) {
+    if (this.pending || this.waiting) {
       return Promise.reject(new Error("UciEngine runs one search at a time"))
     }
-    if (!this.failure) return this.beginSearch(fen, limits, handlers)
+    if (!this.failure && !this.booting) {
+      return this.beginSearch(fen, limits, handlers)
+    }
 
     return new Promise<SearchResult>((resolve, reject) => {
-      this.booting = true
       this.waiting = { fen, limits, handlers, resolve, reject }
+      if (this.booting) return
+      this.booting = true
       void this.reboot().catch(() => {})
     })
   }
@@ -178,9 +181,18 @@ export class UciEngine {
       }, STOP_TIMEOUT_MS)
       return
     }
-    // The replacement worker is still handshaking. Drop it so the caller
-    // can search the next position, which builds another worker.
-    if (this.booting) this.fail(new EngineFailure("crash"))
+    // The replacement worker is still handshaking. Only the search is dropped:
+    // the worker keeps starting and takes the next one.
+    const waiting = this.waiting
+    if (!waiting) return
+    this.waiting = null
+    const result: SearchResult = {
+      scores: { 1: null, 2: null, 3: null },
+      lines: [],
+      depth: 0,
+    }
+    waiting.handlers?.onDone?.(result)
+    waiting.resolve(result)
   }
 
   terminate() {

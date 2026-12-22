@@ -489,6 +489,121 @@ describe("useEngineWorker", () => {
       expect(next.commands.at(-1)).toBe("go depth 22 movetime 12000")
     })
 
+    describe("while the replacement engine starts", () => {
+      function crashAfterStart() {
+        const harness = renderEngineHarness()
+        startEngine(harness)
+        emit(harness, "info depth 12 multipv 1 score cp 30 pv e2e4")
+        act(() => {
+          harness.stockfish.crash("RuntimeError: unreachable")
+        })
+        return harness
+      }
+
+      function play(
+        harness: ReturnType<typeof renderEngineHarness>,
+        from: string,
+        to: string
+      ) {
+        act(() => {
+          harness.current.game.makeMove(from, to)
+        })
+        flushTimers()
+      }
+
+      const searched = (worker: FakeStockfish) =>
+        worker.commands.filter((command) => command.startsWith("position"))
+
+      it("keeps one worker and searches only the last position", () => {
+        const harness = crashAfterStart()
+        play(harness, "e2", "e4")
+        play(harness, "e7", "e5")
+        play(harness, "g1", "f3")
+
+        expect(FakeStockfish.instances).toHaveLength(2)
+        emit(harness, "uciok")
+        emit(harness, "readyok")
+
+        const { fen } = harness.current.game.state
+        expect(FakeStockfish.instances).toHaveLength(2)
+        expect(searched(harness.stockfish)).toEqual([`position fen ${fen}`])
+        expect(harness.current.engine.state.error).toBeNull()
+        expect(harness.current.engine.state.isAnalyzing).toBe(true)
+      })
+
+      it("starts in a hidden tab and searches once it is visible", () => {
+        const harness = crashAfterStart()
+        play(harness, "e2", "e4")
+        const setHidden = (hidden: boolean) =>
+          act(() => {
+            Object.defineProperty(document, "hidden", {
+              configurable: true,
+              value: hidden,
+            })
+            document.dispatchEvent(new Event("visibilitychange"))
+          })
+
+        setHidden(true)
+        emit(harness, "uciok")
+        emit(harness, "readyok")
+        expect(searched(harness.stockfish)).toEqual([])
+        setHidden(false)
+
+        expect(FakeStockfish.instances).toHaveLength(2)
+        expect(searched(harness.stockfish)).toEqual([
+          `position fen ${AFTER_E4_FEN}`,
+        ])
+      })
+
+      it("does not rate a move the engine has not scored", () => {
+        const harness = crashAfterStart()
+        play(harness, "e2", "e4")
+        play(harness, "e7", "e5")
+
+        // The search of 1. e4 was dropped before it had a result.
+        expect(harness.current.game.state.history[0]).toMatchObject({
+          classification: null,
+          scoreBefore: null,
+          scoreAfter: null,
+        })
+
+        emit(harness, "uciok")
+        emit(harness, "readyok")
+        emit(harness, "info depth 12 multipv 1 score cp 900 pv g1f3")
+        emit(harness, "bestmove g1f3")
+
+        // The only earlier score belongs to the start, not to 1. e4.
+        expect(harness.current.game.state.history[1]).toMatchObject({
+          classification: null,
+          scoreBefore: null,
+          scoreAfter: { type: "cp", value: 900 },
+        })
+      })
+
+      it("rates the move after a return to its position", () => {
+        const harness = crashAfterStart()
+        play(harness, "e2", "e4")
+        act(() => {
+          harness.current.game.stepBack()
+        })
+        flushTimers()
+        expect(harness.current.game.state.history[0]?.scoreAfter).toBeNull()
+
+        act(() => {
+          harness.current.game.stepForward()
+        })
+        flushTimers()
+        emit(harness, "uciok")
+        emit(harness, "readyok")
+        emit(harness, "info depth 12 multipv 1 score cp -25 pv e7e5")
+        emit(harness, "bestmove e7e5")
+
+        const [move] = harness.current.game.state.history
+        expect(move?.scoreAfter).toEqual({ type: "cp", value: 25 })
+        expect(move?.classification).not.toBeNull()
+      })
+    })
+
     it("restarts the engine on retry and clears the error once ready", () => {
       const wrapper = ({ children }: { children: React.ReactNode }) => (
         <GameProvider>
