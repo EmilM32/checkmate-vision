@@ -144,6 +144,10 @@ Expected length, "undefined"`. The pulse had no starting radius, so the
 
 ### Changed
 
+- The engine files (about 1.9 MB) download in the background once the page has loaded
+  and the browser is idle, so the first score comes quickly on a slow connection too.
+  The engine itself still starts only when it is turned on, and nothing is downloaded
+  early when the browser is set to save data.
 - The chart and the heatmap are downloaded when they are first opened, which takes
   about 104 KB (gzip) of JavaScript off the first visit. If a download fails, a message
   with "Try again" takes the place of the missing part and the board keeps working.
