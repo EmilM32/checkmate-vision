@@ -16,6 +16,8 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ### Fixed
 
+- Tab goes straight to the first named button. The pieces on the board are no longer 32
+  unnamed buttons for the keyboard and screen readers. Dragging is the same.
 - Arrow keys apply each step to the latest position. A fast repeat used to
   rebuild the whole game from the position captured when the handler last
   rendered, so a newer step could be replaced by an older one. Stepping,
