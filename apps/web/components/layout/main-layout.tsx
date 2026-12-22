@@ -13,7 +13,7 @@ import {
 
 import { MoveList } from "@/components/analysis/move-list"
 import { EvalBar } from "@/components/analysis/eval-bar"
-import { EvalChart } from "@/components/analysis/eval-chart"
+import { LazyEvalChart } from "@/components/analysis/lazy-eval-chart"
 import { MoveInput } from "@/components/board/move-input"
 import { PlayerBar } from "@/components/board/player-bar"
 import { AnalysisPanel } from "@/components/layout/analysis-panel"
@@ -64,7 +64,7 @@ function MobileTabContent({ activeTab }: { activeTab: MobileTab }) {
     )
   }
 
-  return <EvalChart />
+  return <LazyEvalChart />
 }
 
 export function MainLayout() {
@@ -195,7 +195,7 @@ export function MainLayout() {
                     transition={{ duration: 0.2, ease: "easeOut" }}
                     className="w-full overflow-hidden xl:hidden"
                   >
-                    <EvalChart />
+                    <LazyEvalChart />
                   </motion.div>
                 ) : null}
               </AnimatePresence>

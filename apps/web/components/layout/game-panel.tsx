@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card"
 
-import { EvalChart } from "@/components/analysis/eval-chart"
+import { LazyEvalChart } from "@/components/analysis/lazy-eval-chart"
 import { MoveList } from "@/components/analysis/move-list"
 import { useI18n } from "@/hooks/use-i18n"
 import { useUI } from "@/hooks/use-ui"
@@ -44,7 +44,7 @@ export function GamePanel() {
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="shrink-0 overflow-hidden"
             >
-              <EvalChart />
+              <LazyEvalChart />
             </motion.div>
           ) : null}
         </AnimatePresence>
