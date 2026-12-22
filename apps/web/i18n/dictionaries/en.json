@@ -4,6 +4,7 @@
     "fen": "FEN",
     "pgn": "PGN",
     "moves": "Moves",
+    "moveList": "Move list",
     "analysis": "Analysis",
     "chart": "Chart",
     "white": "White",
@@ -73,6 +74,7 @@
     "setFromFen": "Set a position from FEN"
   },
   "analysis": {
+    "noMovesYetTab": "No moves yet. Paste a PGN in the “Analysis” tab or load the sample game.",
     "noMovesYetAbove": "No moves yet. Paste a PGN above or load the sample game.",
     "noMovesYetSide": "No moves yet. Paste a PGN on the right or load the sample game.",
     "guessEvalHidden": "Practice mode is on. Reveal the analysis to see the evaluation chart.",

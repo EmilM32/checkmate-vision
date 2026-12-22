@@ -4,6 +4,7 @@
     "fen": "FEN",
     "pgn": "PGN",
     "moves": "Ruchy",
+    "moveList": "Lista ruchów",
     "analysis": "Analiza",
     "chart": "Wykres",
     "white": "Białe",
@@ -73,6 +74,7 @@
     "setFromFen": "Ustaw pozycję z FEN"
   },
   "analysis": {
+    "noMovesYetTab": "Brak ruchów. Wklej PGN w zakładce „Analiza” albo wczytaj przykładową partię.",
     "noMovesYetAbove": "Brak ruchów. Wklej PGN powyżej albo wczytaj przykładową partię.",
     "noMovesYetSide": "Brak ruchów. Wklej PGN po prawej albo wczytaj przykładową partię.",
     "guessEvalHidden": "Tryb ćwiczenia aktywny. Odkryj analizę, aby zobaczyć wykres oceny.",

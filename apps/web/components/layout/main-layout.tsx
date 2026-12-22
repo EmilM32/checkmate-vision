@@ -3,13 +3,13 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from "react"
 import { DEFAULT_POSITION } from "chess.js"
 import { AnimatePresence, motion } from "framer-motion"
+import { Card, CardContent } from "@workspace/ui/components/card"
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/card"
-import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@workspace/ui/components/tabs"
 
 import { MoveList } from "@/components/analysis/move-list"
 import { EvalBar } from "@/components/analysis/eval-bar"
@@ -53,11 +53,10 @@ function MobileTabContent({ activeTab }: { activeTab: MobileTab }) {
 
   if (activeTab === "moves") {
     return (
-      <Card className="h-[min(60svh,28rem)] overflow-hidden">
-        <CardHeader className="border-b border-border/50">
-          <CardTitle>{t("common.moves")}</CardTitle>
-        </CardHeader>
-        <CardContent className="h-[calc(100%-4rem)] p-3">
+      <Card className="h-[min(60svh,28rem)] overflow-hidden py-0">
+        {/* The tab already shows the name. */}
+        <h2 className="sr-only">{t("common.moveList")}</h2>
+        <CardContent className="h-full p-3">
           <MoveList />
         </CardContent>
       </Card>
@@ -137,7 +136,8 @@ export function MainLayout() {
           <div className="flex min-h-0 min-w-0 flex-1 gap-4">
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
               {/* Size container: the board group takes the largest square
-                  that fits next to the eval bar (w-7) and between the two
+                  that fits next to the eval bar (w-7, below lg with a 4px
+                  gap) and between the two
                   player bars (h-9 each) and, from lg, the controls
                   (6.25rem: navigation, gap, toolbar), whatever the rest of
                   the layout.
@@ -145,8 +145,8 @@ export function MainLayout() {
                   width, capped so it stays within the viewport height
                   together with the bars and the controls under it. */}
               <div className="[container-type:inline-size] flex justify-center lg:[container-type:size] lg:min-h-0 lg:flex-1 lg:items-center">
-                <div className="flex w-[min(100cqw,calc(100svh-9rem+1.75rem))] flex-col lg:w-[min(100cqw,calc(100cqh-9rem))]">
-                  <div className="pl-7">
+                <div className="flex w-[min(100cqw,calc(100svh-9rem+2rem))] flex-col lg:w-[min(100cqw,calc(100cqh-9rem))]">
+                  <div className="pl-8 lg:pl-7">
                     <PlayerBar color={topPlayerColor} />
                   </div>
                   <div className="flex items-stretch">
@@ -155,7 +155,7 @@ export function MainLayout() {
                       <BoardPanel exportRef={boardExportRef} />
                     </div>
                   </div>
-                  <div className="pl-7">
+                  <div className="pl-8 lg:pl-7">
                     <PlayerBar color={bottomPlayerColor} />
                   </div>
                   {/* Controls span the board: navigation centered, toolbar on the right. */}
@@ -172,7 +172,7 @@ export function MainLayout() {
                 </div>
               </div>
 
-              <div className="flex w-full flex-wrap items-center justify-between gap-2 px-1 py-1 lg:hidden">
+              <div className="flex w-full flex-col items-center gap-2 px-1 py-1 lg:hidden">
                 <NavigationControls />
                 <Toolbar
                   onExport={handleExport}
@@ -202,15 +202,21 @@ export function MainLayout() {
                   onValueChange={(value) => setMobileTab(value as MobileTab)}
                   className="flex h-full w-full flex-col"
                 >
-                  <TabsList className="w-full shrink-0">
-                    <TabsTrigger value="analysis">
+                  <TabsList className="w-full shrink-0 p-0.5 group-data-horizontal/tabs:h-12">
+                    <TabsTrigger value="analysis" className="h-full">
                       {t("common.analysis")}
                     </TabsTrigger>
-                    <TabsTrigger value="moves">{t("common.moves")}</TabsTrigger>
-                    <TabsTrigger value="chart">{t("common.chart")}</TabsTrigger>
+                    <TabsTrigger value="moves" className="h-full">
+                      {t("common.moves")}
+                    </TabsTrigger>
+                    <TabsTrigger value="chart" className="h-full">
+                      {t("common.chart")}
+                    </TabsTrigger>
                   </TabsList>
 
-                  <div className="mt-3">
+                  {/* One panel for the active tab, so the old content can
+                      leave before the new one enters. */}
+                  <TabsContent value={mobileTab} tabIndex={-1} className="mt-3">
                     <AnimatePresence mode="wait" initial={false}>
                       <motion.div
                         key={mobileTab}
@@ -231,7 +237,7 @@ export function MainLayout() {
                         <MobileTabContent activeTab={mobileTab} />
                       </motion.div>
                     </AnimatePresence>
-                  </div>
+                  </TabsContent>
                 </Tabs>
               </div>
             </div>

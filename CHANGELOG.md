@@ -29,6 +29,7 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
   few moves short. The next key now counts from the published position.
 - On a phone, stepping through a game no longer scrolls the page down to the move
   list, which took the board out of view. Only the list follows the move.
+- On a phone, the "Moves" tab opens with the current move on the screen.
 - The analysis panel scrolls when its content is taller than the screen, so "Import
   game" is not cut off.
 - A visible FEN or PGN error follows a language switch. The field keeps the
@@ -121,6 +122,10 @@ Expected length, "undefined"`. The pulse had no starting radius, so the
 
 ### Changed
 
+- Phone layout: the navigation is centered under the board with the toolbar in its own
+  row, the tabs are 48px tall, and the move list is only in the "Moves" tab, without a
+  second heading. The evaluation bar stands 4px away from the rank digits. The layout
+  from 1024px up is the same.
 - The "This move" card says in one sentence what the move cost and what was better,
   under a visible title, and "Show Rb3+ as a variation" names the move it plays. The
   accuracy summary and the card stand above the engine lines, and each move count has
