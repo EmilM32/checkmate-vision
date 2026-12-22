@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useLayoutEffect, useRef } from "react"
 
 import { useGame } from "@/hooks/use-game"
 import { ERROR_CLASSES, findKeyMove } from "@/lib/chess/key-moments"
@@ -25,22 +25,23 @@ export function useBoardKeyboard() {
   const game = useGame()
   const gameRef = useRef(game)
 
+  // The position the keys have reached. It stays set after it is published,
+  // because React has not rendered it yet and `gameRef` is still behind: the
+  // next key counts from here, not from the board.
   const pending = useRef<{ index: number; variation: boolean } | null>(null)
   const timer = useRef(0)
   const lastAt = useRef(Number.NEGATIVE_INFINITY)
 
-  useEffect(() => {
+  // Layout effects run inside the commit, so no key can land between a new
+  // position on the board and these refs.
+  useLayoutEffect(() => {
     gameRef.current = game
   }, [game])
 
-  useEffect(() => {
-    if (timer.current !== 0) return
-    const next = pending.current
-    if (!next) return
-    const shown = next.variation
-      ? game.state.variationIndex
-      : game.state.currentMoveIndex
-    if (shown === next.index) pending.current = null
+  // The board moved, by a key or by anything else, such as a click in the move
+  // list. Unless newer keys wait for the timer, count from the board again.
+  useLayoutEffect(() => {
+    if (timer.current === 0) pending.current = null
   }, [game.state.currentMoveIndex, game.state.variationIndex])
 
   // Mounted once. Navigation callbacks are stable and this ref sees the
@@ -60,7 +61,6 @@ export function useBoardKeyboard() {
       timer.current = 0
       lastAt.current = performance.now()
       const next = pending.current
-      pending.current = null
       if (!next) return
       if (next.variation) gameRef.current.goToVariationMove(next.index)
       else gameRef.current.goToMove(next.index)

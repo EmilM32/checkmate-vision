@@ -22,7 +22,11 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
   jumping and variation moves now run inside the game reducer, and the result
   is the same object when the position does not change. The keyboard listener
   stays mounted for the life of the page. Holding an arrow still publishes at
-  most every 100 ms; that cap stays until the keyboard repro is measured again.
+  most every 100 ms.
+- Holding an arrow no longer loses the last moves. A key that arrived after a
+  position was published, but before React had rendered it, counted from the
+  older position still on the board, so a slow render could leave the game a
+  few moves short. The next key now counts from the published position.
 - A visible FEN or PGN error follows a language switch. The field keeps the
   message key and translates it when it draws.
 - "Set FEN" and "Load PGN" are 44px tall. The primary button hover is an
