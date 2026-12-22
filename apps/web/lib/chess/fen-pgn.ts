@@ -1,4 +1,4 @@
-import { Chess } from "chess.js"
+import { Chess, type Square } from "chess.js"
 
 type ValidationSuccess = { ok: true }
 type ValidationError = { ok: false; error: string }
@@ -70,6 +70,80 @@ export function validateFen(fen: string): ValidationResult {
     return { ok: true }
   } catch {
     return { ok: false, error: "errors.fenInvalid" }
+  }
+}
+
+const CASTLING_HOMES = {
+  K: { color: "w", king: "e1", rook: "h1" },
+  Q: { color: "w", king: "e1", rook: "a1" },
+  k: { color: "b", king: "e8", rook: "h8" },
+  q: { color: "b", king: "e8", rook: "a8" },
+} as const
+
+function hasCastlingPieces(chess: Chess, right: string): boolean {
+  const home = CASTLING_HOMES[right as keyof typeof CASTLING_HOMES]
+  const king = chess.get(home.king)
+  const rook = chess.get(home.rook)
+  return (
+    king?.type === "k" &&
+    king.color === home.color &&
+    rook?.type === "r" &&
+    rook.color === home.color
+  )
+}
+
+// The pawn that just moved two squares stands past the target, and both the
+// target and the square it came from are empty.
+function isEnPassantTarget(chess: Chess, target: string): boolean {
+  const file = target[0]!
+  const [rank, pawnRank, fromRank] =
+    chess.turn() === "w" ? ["6", "5", "7"] : ["3", "4", "2"]
+  if (target[1] !== rank) return false
+  const pawn = chess.get(`${file}${pawnRank}` as Square)
+  return (
+    pawn?.type === "p" &&
+    pawn.color !== chess.turn() &&
+    !chess.get(target as Square) &&
+    !chess.get(`${file}${fromRank}` as Square)
+  )
+}
+
+/**
+ * Drops castling rights and an en passant square the pieces rule out; with
+ * such rights chess.js would castle without a rook. A FEN that is broken in
+ * any other way comes back as it was, for `validateFen` to reject.
+ */
+export function correctFen(input: string): { fen: string; corrected: boolean } {
+  const unchanged = { fen: normalizeInput(input), corrected: false }
+  const [placement, turn, castling, enPassant, ...counters] =
+    unchanged.fen.split(/\s+/)
+
+  try {
+    const chess = new Chess(`${placement} ${turn} - - 0 1`)
+
+    const rights = /^[KQkq]+$/.test(castling ?? "")
+      ? [...castling!].filter((right) => hasCastlingPieces(chess, right))
+      : null
+    const dropsRights = rights !== null && rights.length < castling!.length
+    const dropsEnPassant =
+      /^[a-h][36]$/.test(enPassant ?? "") &&
+      !isEnPassantTarget(chess, enPassant!)
+    if (!dropsRights && !dropsEnPassant) return unchanged
+
+    chess.load(
+      [
+        placement,
+        turn,
+        dropsRights ? rights.join("") || "-" : castling,
+        dropsEnPassant ? "-" : enPassant,
+        ...counters,
+      ]
+        .filter((field) => field !== undefined)
+        .join(" ")
+    )
+    return { fen: chess.fen(), corrected: true }
+  } catch {
+    return unchanged
   }
 }
 

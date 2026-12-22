@@ -61,6 +61,7 @@
     "loadPgn": "Wczytaj PGN",
     "analyzeGame": "Analizuj partię",
     "setFen": "Ustaw FEN",
+    "fenCorrected": "Poprawiono FEN: usunięto prawa roszady lub pole en passant niezgodne z ustawieniem.",
     "firstLoadPgn": "Najpierw wczytaj PGN z ruchami",
     "importGame": "Importuj partię",
     "fenLabelHint": " – pozycja startowa w zapisie FEN",

@@ -61,6 +61,7 @@
     "loadPgn": "Load PGN",
     "analyzeGame": "Analyze game",
     "setFen": "Set FEN",
+    "fenCorrected": "FEN corrected: removed castling rights or an en passant square that did not match the position.",
     "firstLoadPgn": "Load a PGN with moves first",
     "importGame": "Import game",
     "fenLabelHint": " – starting position in FEN notation",

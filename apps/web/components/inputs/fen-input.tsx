@@ -5,9 +5,16 @@ import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
-import { validateFen } from "@/lib/chess/fen-pgn"
+import { correctFen, validateFen } from "@/lib/chess/fen-pgn"
 
-export function FENInput() {
+type FENInputProps = {
+  /** The position on the board came from a FEN that had to be corrected. */
+  corrected: boolean
+  /** Gets the FEN on the board when it was corrected, `null` when it was not. */
+  onCorrected: (fen: string | null) => void
+}
+
+export function FENInput({ corrected, onCorrected }: FENInputProps) {
   const { t } = useI18n()
   const { state, setPositionFromFen } = useGame()
   const [value, setValue] = useState(state.fen)
@@ -16,6 +23,7 @@ export function FENInput() {
   const [errorAttempt, setErrorAttempt] = useState(0)
   const fieldId = useId()
   const errorId = useId()
+  const noteId = useId()
 
   // Follow the board, but keep what the user typed until the position changes.
   const [syncedFen, setSyncedFen] = useState(state.fen)
@@ -30,19 +38,25 @@ export function FENInput() {
   }
 
   function handleApplyFen() {
-    const validation = validateFen(value)
+    onCorrected(null)
+    const correction = correctFen(value)
+    const validation = validateFen(correction.fen)
     if (!validation.ok) {
       reportError(validation.error)
       return
     }
 
-    const ok = setPositionFromFen(value.trim())
+    const ok = setPositionFromFen(correction.fen)
     if (!ok) {
       reportError("errors.fenSetFailed")
       return
     }
 
     setErrorKey(null)
+    if (correction.corrected) {
+      setValue(correction.fen)
+      onCorrected(correction.fen)
+    }
   }
 
   return (
@@ -57,7 +71,7 @@ export function FENInput() {
         onChange={(e) => setValue(e.target.value)}
         className="font-mono touch-or-narrow:h-11"
         aria-invalid={errorKey ? true : undefined}
-        aria-describedby={errorKey ? errorId : undefined}
+        aria-describedby={errorKey ? errorId : corrected ? noteId : undefined}
       />
       {errorKey ? (
         <p
@@ -69,6 +83,13 @@ export function FENInput() {
           {t(errorKey)}
         </p>
       ) : null}
+      <p
+        id={noteId}
+        role="status"
+        className={corrected ? "text-sm text-muted-foreground" : "sr-only"}
+      >
+        {corrected ? t("inputs.fenCorrected") : ""}
+      </p>
       <div>
         <Button size="sm" className="h-11" onClick={handleApplyFen}>
           {t("inputs.setFen")}
