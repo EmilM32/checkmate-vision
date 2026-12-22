@@ -10,7 +10,7 @@ export function PageHeader() {
         CheckMate Vision
       </h1>
       <ModeSwitch className="min-w-0 flex-1" />
-      <ThemeToggle compact />
+      <ThemeToggle />
     </header>
   )
 }

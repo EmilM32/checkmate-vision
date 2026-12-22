@@ -79,11 +79,12 @@ export function AnalysisPanel() {
         </div>
       ) : null}
       <CardHeader className="space-y-2 border-b border-border/50">
-        <div className="hidden h-7 items-center justify-between gap-2 lg:flex">
+        <div className="hidden h-7 items-center justify-between gap-2 lg:flex touch-or-narrow:h-11">
           <h1 className="font-heading text-base font-semibold tracking-tight text-foreground">
             CheckMate Vision
           </h1>
-          <ThemeToggle />
+          {/* The larger touch box keeps its icon at the card edge. */}
+          <ThemeToggle className="touch-or-narrow:-mr-2" />
         </div>
         <ModeSwitch className="hidden w-full lg:grid" />
         <div className="flex h-8 items-center justify-between gap-2 touch-or-narrow:h-11">
@@ -220,7 +221,7 @@ export function AnalysisPanel() {
               type="button"
               onClick={() => setImportToggled(!showImportInputs)}
               aria-expanded={showImportInputs}
-              className="flex w-full items-center justify-between px-4 py-2 text-sm font-medium text-foreground transition-colors hover:text-foreground"
+              className="flex w-full items-center justify-between px-4 py-2 text-sm font-medium text-foreground transition-colors hover:text-foreground touch-or-narrow:min-h-11"
             >
               <span>{t("inputs.importGame")}</span>
               {showImportInputs ? (
