@@ -840,6 +840,63 @@ test.describe("language", () => {
   })
 })
 
+test.describe("engine files in the background", () => {
+  /** Engine files the page asked for, by extension. */
+  function watchEngineFiles(page: Page) {
+    const requested: string[] = []
+    page.on("request", (request) => {
+      const { pathname } = new URL(request.url())
+      if (pathname.startsWith("/stockfish/")) {
+        requested.push(pathname.split(".").at(-1)!)
+      }
+    })
+    return requested
+  }
+
+  test("are downloaded after the page loads, and the engine starts from them", async ({
+    page,
+  }) => {
+    const requested = watchEngineFiles(page)
+    let requestedAtLoad: string[] | null = null
+    page.on("load", () => {
+      requestedAtLoad = [...requested]
+    })
+
+    await page.goto("/")
+    await expect.poll(() => [...requested].sort()).toEqual(["js", "wasm"])
+    await page.waitForLoadState("networkidle")
+    expect(requestedAtLoad).toEqual([])
+    expect(page.workers()).toHaveLength(0)
+
+    // Without the network, only the cache can feed the worker.
+    await page.context().setOffline(true)
+    await page.getByRole("button", { name: "Silnik", exact: true }).click()
+    await expect(
+      page.locator("[data-testid=pv-score]:visible").first()
+    ).toBeVisible({ timeout: 30_000 })
+  })
+
+  test("wait for the click when the user saves data", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "connection", {
+        value: { saveData: true },
+      })
+    })
+    const requested = watchEngineFiles(page)
+
+    await page.goto("/")
+    await expect(page.locator("[data-piece]").first()).toBeVisible()
+    // Longer than the wait for an idle moment.
+    await page.waitForTimeout(6_000)
+    expect(requested).toEqual([])
+
+    await page.getByRole("button", { name: "Silnik", exact: true }).click()
+    await expect(
+      page.locator("[data-testid=pv-score]:visible").first()
+    ).toBeVisible({ timeout: 30_000 })
+  })
+})
+
 test.describe("code loaded on first use", () => {
   type Part = "chart" | "heatmap"
   type Mode = "pass" | "hold" | "block"
