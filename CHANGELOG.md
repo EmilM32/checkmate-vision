@@ -20,6 +20,8 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ### Fixed
 
+- A saved game always comes back in standard notation: a move stored as `e2e4`, or a
+  mate stored without `#`, is shown as `e4` and `Qxf7#`.
 - A FEN with castling rights or an en passant square that the pieces rule out loads
   corrected, and a note under the field says so. Before, the rights stayed, and the
   king could castle without a rook.

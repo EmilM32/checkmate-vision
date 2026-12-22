@@ -191,21 +191,24 @@ function sanitizeOptionalScore(value: unknown): EngineScore | undefined {
   return sanitizeScore(value)
 }
 
-function playSan(chess: Chess, san: string): boolean {
+// chess.js also reads "e2e4" or a mate without "#", so the notation comes from
+// the move it played, not from the saved text.
+function playSan(chess: Chess, san: string): string | null {
   try {
-    return chess.move(san) !== null
+    return chess.move(san).san
   } catch {
-    return false
+    return null
   }
 }
 
 function readMove(value: unknown, chess: Chess): MoveEntry | null {
   if (!isRecord(value) || typeof value.san !== "string" || !value.san)
     return null
-  if (!playSan(chess, value.san)) return null
+  const san = playSan(chess, value.san)
+  if (!san) return null
 
   return omitUndefined({
-    san: value.san,
+    san,
     fen: chess.fen(),
     scoreBefore: sanitizeScore(value.scoreBefore),
     scoreAfter: sanitizeScore(value.scoreAfter),
