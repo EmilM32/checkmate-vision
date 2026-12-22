@@ -33,9 +33,7 @@ async function dragPiece(
 ) {
   const square = page.locator(`[data-square="${fromSquare}"]`)
   const pieceLocator = square.locator(`[data-piece="${piece}"]`)
-  const handle = square.locator('[aria-roledescription="draggable"]')
 
-  await expect(handle).toHaveAttribute("aria-disabled", "false")
   await expect
     .poll(async () => {
       const pieceBox = await pieceLocator.boundingBox()
@@ -56,7 +54,7 @@ async function dragPiece(
     })
     .toBe(true)
 
-  const fromBox = (await handle.boundingBox())!
+  const fromBox = (await pieceLocator.boundingBox())!
   const toBox = (await page
     .locator(`[data-square="${toSquare}"]`)
     .boundingBox())!
@@ -65,7 +63,8 @@ async function dragPiece(
   await page.mouse.move(startX, startY)
   await page.mouse.down()
   await page.mouse.move(startX, startY - fromBox.height / 3)
-  await expect(handle).toHaveAttribute("aria-pressed", "true")
+  // The piece left on the square fades once the drag has started.
+  await expect(pieceLocator).toHaveCSS("opacity", "0.5")
   await page.mouse.move(toBox.x + toBox.width / 2, toBox.y + toBox.height / 2, {
     steps: 10,
   })
@@ -104,6 +103,35 @@ test.describe("AI-10 smoke", () => {
       page.getByRole("button", { name: "Wczytaj PGN" })
     ).toBeVisible()
   })
+
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ] as const) {
+    test(`keeps the board out of the Tab order at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height })
+      await page.goto("/")
+      const board = page.locator("[data-testid=board-position]")
+      const stops = board.locator("[tabindex], [role=button], button")
+      await expect(board.locator("[data-piece]")).toHaveCount(32)
+      await expect(stops).toHaveCount(0)
+
+      for (let stop = 0; stop < 8; stop++) {
+        await page.keyboard.press("Tab")
+        await expect(page.locator(":focus")).toHaveAccessibleName(/\S/)
+        await expect(board.locator(":focus")).toHaveCount(0)
+      }
+
+      // A moved piece is a new element, so it is checked again.
+      await dragPiece(page, "e2", "e4", "wP")
+      await expect(
+        board.locator('[data-square="e4"] [data-piece="wP"]')
+      ).toBeVisible()
+      await expect(stops).toHaveCount(0)
+    })
+  }
 
   test("keeps arrow keys inside the PGN field", async ({ page }) => {
     await page.goto("/")

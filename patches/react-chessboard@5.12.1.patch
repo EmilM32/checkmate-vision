@@ -1,0 +1,46 @@
+diff --git a/dist/index.esm.js b/dist/index.esm.js
+index 10fd27569ecb3dabcb7eed102337612cc7148d1e..d30b581ec7f841e8b2d39047aa7444bb04cfd5cb 100644
+--- a/dist/index.esm.js
++++ b/dist/index.esm.js
+@@ -5339,7 +5339,8 @@ function Arrows() {
+ 
+ function Draggable({ children, isSparePiece = false, pieceType, position, }) {
+     const { allowDragging, canDragPiece } = useChessboardContext();
+-    const { setNodeRef, attributes, listeners } = useDraggable({
++    // No `attributes`: they make every piece an unnamed button and a tab stop.
++    const { setNodeRef, listeners } = useDraggable({
+         id: position,
+         data: {
+             isSparePiece,
+@@ -5353,7 +5354,7 @@ function Draggable({ children, isSparePiece = false, pieceType, position, }) {
+                     square: position,
+                 })),
+     });
+-    return (jsx("div", { ref: setNodeRef, ...attributes, ...listeners, children: children }));
++    return (jsx("div", { ref: setNodeRef, ...listeners, children: children }));
+ }
+ 
+ function Droppable({ children, squareId }) {
+diff --git a/dist/index.js b/dist/index.js
+index 1ec21ac5279940433213a464505eb4a06f8870d4..5b05367b0383e296f2c06679d4329889c5ea0ab1 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -5341,7 +5341,8 @@ function Arrows() {
+ 
+ function Draggable({ children, isSparePiece = false, pieceType, position, }) {
+     const { allowDragging, canDragPiece } = useChessboardContext();
+-    const { setNodeRef, attributes, listeners } = useDraggable({
++    // No `attributes`: they make every piece an unnamed button and a tab stop.
++    const { setNodeRef, listeners } = useDraggable({
+         id: position,
+         data: {
+             isSparePiece,
+@@ -5355,7 +5356,7 @@ function Draggable({ children, isSparePiece = false, pieceType, position, }) {
+                     square: position,
+                 })),
+     });
+-    return (jsxRuntime.jsx("div", { ref: setNodeRef, ...attributes, ...listeners, children: children }));
++    return (jsxRuntime.jsx("div", { ref: setNodeRef, ...listeners, children: children }));
+ }
+ 
+ function Droppable({ children, squareId }) {
