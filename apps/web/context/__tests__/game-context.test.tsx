@@ -352,6 +352,85 @@ describe("GameContext", () => {
     expect(state.fen).toBe(state.history[3]?.fen)
   })
 
+  describe("a move in the same turn as a step", () => {
+    const sans = (state: GameState) =>
+      state.variation?.moves.map((move) => move.san)
+
+    function loadGame() {
+      const harness = renderGameHarness()
+      const parsed = parsePgn("1. e4 e5 2. Nf3 Nc6 3. Bb5 a6")
+      if (!parsed.ok) throw new Error("PGN parsing failed in test fixture")
+      act(() => {
+        harness.getApi().loadPgnGame(parsed.data)
+      })
+      return harness
+    }
+
+    it("plays from the position the step led to", () => {
+      const harness = loadGame()
+      let played = false
+      act(() => {
+        harness.getApi().stepBack()
+        played = harness.getApi().makeMove("g8", "f6")
+      })
+
+      const { state } = harness.getApi()
+      expect(played).toBe(true)
+      expect(sans(state)).toEqual(["Nf6"])
+      expect(state.variation?.branchIndex).toBe(5)
+      expect(state.fen).toBe(state.variation?.moves[0]?.fen)
+    })
+
+    it("refuses a move that is legal only before the step", () => {
+      const harness = loadGame()
+      let played = true
+      act(() => {
+        harness.getApi().stepBack()
+        played = harness.getApi().makeMove("b5", "a4")
+      })
+
+      expect(played).toBe(false)
+      expect(harness.getApi().state.currentMoveIndex).toBe(5)
+      expect(harness.getApi().state.variation).toBeNull()
+    })
+
+    it("refuses a move made on a board that still shows the old position", () => {
+      const harness = loadGame()
+      const shownFen = harness.getApi().state.fen
+      let played = true
+      act(() => {
+        // d2-d4 is legal in both positions, so only the FEN tells them apart.
+        harness.getApi().goToMove(0)
+        played = harness.getApi().makeMove("d2", "d4", undefined, shownFen)
+      })
+
+      expect(played).toBe(false)
+      expect(harness.getApi().state.currentMoveIndex).toBe(0)
+      expect(harness.getApi().state.variation).toBeNull()
+
+      act(() => {
+        const { state, makeMove } = harness.getApi()
+        played = makeMove("d2", "d4", undefined, state.fen)
+      })
+      expect(played).toBe(true)
+      expect(sans(harness.getApi().state)).toEqual(["d4"])
+    })
+
+    it("plays the first move right after a new game", () => {
+      const harness = loadGame()
+      let played = false
+      act(() => {
+        harness.getApi().newGame()
+        played = harness.getApi().makeMove("e2", "e4")
+      })
+
+      expect(played).toBe(true)
+      expect(harness.getApi().state.history.map((move) => move.san)).toEqual([
+        "e4",
+      ])
+    })
+  })
+
   it("undo rewinds one move and newGame resets state", () => {
     const harness = renderGameHarness()
 
@@ -395,9 +474,7 @@ describe("GameContext", () => {
       ],
       currentMoveIndex: 99,
       fen: "",
-      pgn: "",
       turn: "w",
-      isGameOver: false,
     }
 
     let result = false

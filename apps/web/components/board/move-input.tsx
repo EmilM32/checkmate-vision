@@ -29,7 +29,7 @@ export function MoveInput({ className }: { className?: string }) {
     if (!text) return
 
     const move = parseTypedMove(state.fen, text)
-    if (move.ok && makeMove(move.from, move.to, move.promotion)) {
+    if (move.ok && makeMove(move.from, move.to, move.promotion, state.fen)) {
       setValue("")
       setError(null)
       return

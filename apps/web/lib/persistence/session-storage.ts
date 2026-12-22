@@ -9,7 +9,6 @@ import type { GameState, MoveEntry, Variation } from "@/context/game-context"
 import { initialUIState, type UIState } from "@/context/ui-context"
 import type { MoveClassification } from "@/lib/chess/classification"
 import { validateFen } from "@/lib/chess/fen-pgn"
-import { buildPgn } from "@/lib/chess/game-line"
 
 export const SESSION_STORAGE_KEY = "checkmate-vision:session"
 export const SESSION_SCHEMA_VERSION = 3
@@ -312,11 +311,9 @@ function sanitizeGame(value: unknown): GameState | null {
   return {
     initialFen,
     fen: chess.fen(),
-    pgn: typeof value.pgn === "string" ? value.pgn : "",
     history,
     currentMoveIndex,
     turn: chess.turn(),
-    isGameOver: chess.isGameOver(),
     meta: sanitizeMeta(value.meta),
     variation,
     variationIndex: sanitizeVariationIndex(value.variationIndex, variation),
@@ -489,13 +486,10 @@ export function readPersistedSession(): PersistedSession | null {
 export function writePersistedSession(session: PersistedSessionInput): void {
   if (!isBrowserStorageAvailable()) return
 
-  // PGN is not rebuilt while browsing. The autosave calls this after it has
-  // waited out a burst of arrow keys.
   const payload: PersistedSession = {
     schemaVersion: SESSION_SCHEMA_VERSION,
     savedAt: new Date().toISOString(),
     ...session,
-    game: { ...session.game, pgn: buildPgn(session.game) },
   }
 
   try {

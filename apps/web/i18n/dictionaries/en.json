@@ -91,6 +91,7 @@
     "noAnalysis": "No analysis",
     "checkmate": "Checkmate – game over",
     "stalemate": "Stalemate – draw",
+    "repetition": "Threefold repetition – draw",
     "engineOff": "Engine is off",
     "engineRunningTip": "Engine is running — click to stop",
     "engineStartTip": "Start engine analysis",

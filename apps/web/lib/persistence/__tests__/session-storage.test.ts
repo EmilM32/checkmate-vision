@@ -438,7 +438,7 @@ describe("corrupt persisted game", () => {
     expect(migrated?.game.currentMoveIndex).toBe(1)
   })
 
-  it("rebuilds fen, turn and isGameOver from the move at the current index", () => {
+  it("rebuilds fen and turn from the move at the current index and drops old fields", () => {
     const fenAfterE5 =
       "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
     const migrated = migratePersistedSession(
@@ -447,6 +447,7 @@ describe("corrupt persisted game", () => {
         fen: 5,
         turn: "x",
         isGameOver: "yes",
+        pgn: "1. e4 *",
         currentMoveIndex: 1,
         history: [
           move,
@@ -468,7 +469,8 @@ describe("corrupt persisted game", () => {
     ])
     expect(migrated?.game.fen).toBe(fenAfterE4)
     expect(migrated?.game.turn).toBe("b")
-    expect(migrated?.game.isGameOver).toBe(false)
+    expect(migrated?.game).not.toHaveProperty("isGameOver")
+    expect(migrated?.game).not.toHaveProperty("pgn")
     expect(migrated?.game.currentMoveIndex).toBe(1)
   })
 })

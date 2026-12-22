@@ -4,10 +4,9 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useReducer,
   useRef,
+  useState,
   type ReactNode,
 } from "react"
 import { DEFAULT_POSITION } from "chess.js"
@@ -70,13 +69,11 @@ export type Variation = {
 export type GameState = {
   initialFen: string
   fen: string
-  pgn: string
   // The main line (the loaded or played game).
   history: MoveEntry[]
   // Position on the main line; while in a variation, its branch point.
   currentMoveIndex: number
   turn: "w" | "b"
-  isGameOver: boolean
   meta: GameMeta
   variation: Variation | null
   // Variation moves shown on the board, or null while on the main line.
@@ -86,11 +83,9 @@ export type GameState = {
 export const initialGameState: GameState = {
   initialFen: DEFAULT_POSITION,
   fen: DEFAULT_POSITION,
-  pgn: "",
   history: [],
   currentMoveIndex: 0,
   turn: "w",
-  isGameOver: false,
   meta: EMPTY_GAME_META,
   variation: null,
   variationIndex: null,
@@ -99,7 +94,6 @@ export const initialGameState: GameState = {
 // ── Reducer ──
 
 type GameAction =
-  | { type: "SET_STATE"; payload: GameState }
   | { type: "PLAY_MOVE"; from: string; to: string; promotion?: string }
   | { type: "GO_TO_MOVE"; index: number }
   | { type: "GO_TO_VARIATION"; index: number }
@@ -146,8 +140,6 @@ function annotateHistory(
 
 function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
-    case "SET_STATE":
-      return action.payload === state ? state : action.payload
     case "PLAY_MOVE":
       return playMove(state, action.from, action.to, action.promotion) ?? state
     case "GO_TO_MOVE":
@@ -195,7 +187,14 @@ function gameReducer(state: GameState, action: GameAction): GameState {
 
 type GameContextValue = {
   state: GameState
-  makeMove: (from: string, to: string, promotion?: string) => boolean
+  // `shownFen` is the position on the caller's board. A step may be waiting
+  // for a render; a move meant for the old position is then refused.
+  makeMove: (
+    from: string,
+    to: string,
+    promotion?: string,
+    shownFen?: string
+  ) => boolean
   annotateMove: (
     index: number,
     patch: MoveAnalysisPatch,
@@ -225,108 +224,113 @@ type GameContextValue = {
 const GameContext = createContext<GameContextValue | null>(null)
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(gameReducer, initialGameState)
-  // Lets a callback report success from the latest position, including a
-  // second call in the same turn, without closing over a render. The handler
-  // advances the ref itself; this effect catches up after React commits.
+  const [state, setState] = useState(initialGameState)
+  // The latest state, ahead of React until it renders. Every change goes
+  // through `apply`, so a move right after a step, or a second move in the
+  // same turn, starts from the position that step or move led to.
   const stateRef = useRef(state)
-  useEffect(() => {
-    stateRef.current = state
-  }, [state])
+
+  const apply = useCallback((action: GameAction): boolean => {
+    const next = gameReducer(stateRef.current, action)
+    if (next === stateRef.current) return false
+    stateRef.current = next
+    setState(next)
+    return true
+  }, [])
 
   const makeMove = useCallback(
-    (from: string, to: string, promotion?: string): boolean => {
-      const next = playMove(stateRef.current, from, to, promotion)
-      if (!next) return false
-      stateRef.current = next
-      dispatch({ type: "PLAY_MOVE", from, to, promotion })
-      return true
+    (
+      from: string,
+      to: string,
+      promotion?: string,
+      shownFen?: string
+    ): boolean => {
+      if (shownFen !== undefined && shownFen !== stateRef.current.fen) {
+        return false
+      }
+      return apply({ type: "PLAY_MOVE", from, to, promotion })
     },
-    []
+    [apply]
   )
 
   const annotateMove = useCallback(
     (index: number, patch: MoveAnalysisPatch, expectedFen?: string) => {
-      dispatch({ type: "ANNOTATE_MOVE", index, patch, expectedFen })
+      apply({ type: "ANNOTATE_MOVE", index, patch, expectedFen })
     },
-    []
+    [apply]
   )
 
   const annotateVariationMove = useCallback(
     (index: number, patch: MoveAnalysisPatch, expectedFen: string) => {
-      dispatch({ type: "ANNOTATE_VARIATION_MOVE", index, patch, expectedFen })
+      apply({ type: "ANNOTATE_VARIATION_MOVE", index, patch, expectedFen })
     },
-    []
+    [apply]
   )
 
-  const setPositionFromFen = useCallback((fen: string): boolean => {
-    const next = positionFromFen(fen)
-    if (!next) return false
-    stateRef.current = next
-    dispatch({ type: "SET_FEN", fen })
-    return true
-  }, [])
+  const setPositionFromFen = useCallback(
+    (fen: string) => apply({ type: "SET_FEN", fen }),
+    [apply]
+  )
 
-  const loadPgnGame = useCallback((parsed: ParsedGame): boolean => {
-    try {
-      stateRef.current = positionFromParsedGame(parsed)
-      dispatch({ type: "LOAD_PGN", parsed })
-      return true
-    } catch {
-      return false
-    }
-  }, [])
+  const loadPgnGame = useCallback(
+    (parsed: ParsedGame): boolean => {
+      try {
+        return apply({ type: "LOAD_PGN", parsed })
+      } catch {
+        return false
+      }
+    },
+    [apply]
+  )
 
-  const goToMove = useCallback((index: number) => {
-    dispatch({ type: "GO_TO_MOVE", index })
-  }, [])
+  const goToMove = useCallback(
+    (index: number) => {
+      apply({ type: "GO_TO_MOVE", index })
+    },
+    [apply]
+  )
 
-  const goToVariationMove = useCallback((index: number) => {
-    dispatch({ type: "GO_TO_VARIATION", index })
-  }, [])
+  const goToVariationMove = useCallback(
+    (index: number) => {
+      apply({ type: "GO_TO_VARIATION", index })
+    },
+    [apply]
+  )
 
   const stepForward = useCallback(() => {
-    dispatch({ type: "STEP", delta: 1 })
-  }, [])
+    apply({ type: "STEP", delta: 1 })
+  }, [apply])
 
   const stepBack = useCallback(() => {
-    dispatch({ type: "STEP", delta: -1 })
-  }, [])
+    apply({ type: "STEP", delta: -1 })
+  }, [apply])
 
   const goToEnd = useCallback(() => {
-    dispatch({ type: "GO_TO_END" })
-  }, [])
+    apply({ type: "GO_TO_END" })
+  }, [apply])
 
   const deleteVariation = useCallback(() => {
-    dispatch({ type: "DELETE_VARIATION" })
-  }, [])
+    apply({ type: "DELETE_VARIATION" })
+  }, [apply])
 
   const startVariation = useCallback(
-    (branchIndex: number, uci: string): boolean => {
-      const next = branchVariation(stateRef.current, branchIndex, uci)
-      if (!next) return false
-      stateRef.current = next
-      dispatch({ type: "START_VARIATION", branchIndex, uci })
-      return true
-    },
-    []
+    (branchIndex: number, uci: string) =>
+      apply({ type: "START_VARIATION", branchIndex, uci }),
+    [apply]
   )
 
   const undo = useCallback(() => {
-    dispatch({ type: "STEP", delta: -1 })
-  }, [])
+    apply({ type: "STEP", delta: -1 })
+  }, [apply])
 
   const newGame = useCallback(() => {
-    dispatch({ type: "NEW_GAME" })
-  }, [])
+    apply({ type: "NEW_GAME" })
+  }, [apply])
 
-  const restoreState = useCallback((snapshot: GameState): boolean => {
-    const next = positionFromSnapshot(snapshot)
-    if (!next) return false
-    stateRef.current = next
-    dispatch({ type: "RESTORE", snapshot })
-    return true
-  }, [])
+  const restoreState = useCallback(
+    (snapshot: GameState) => apply({ type: "RESTORE", snapshot }),
+    [apply]
+  )
 
   const value = useMemo<GameContextValue>(
     () => ({

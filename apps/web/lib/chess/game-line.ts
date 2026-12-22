@@ -5,11 +5,11 @@ import {
   EMPTY_GAME_META,
   type GameMeta,
   type ParsedGame,
+  validateFen,
 } from "@/lib/chess/fen-pgn"
 
-// The fields that describe which line is on the board. `fen`, `turn` and
-// `isGameOver` are derived; `pgn` is kept as last written and rebuilt only
-// when the session is saved.
+// The fields that describe which line is on the board. `fen` and `turn` are
+// derived from them.
 export type GameLine = {
   history: MoveEntry[]
   currentMoveIndex: number
@@ -17,13 +17,6 @@ export type GameLine = {
   meta: GameMeta
   variation: Variation | null
   variationIndex: number | null
-  pgn?: string
-}
-
-type ShownPosition = {
-  fen: string
-  turn: "w" | "b"
-  isGameOver: boolean
 }
 
 /** The moves leading to the shown position, main line or variation. */
@@ -64,31 +57,45 @@ function turnOf(fen: string): "w" | "b" {
   return fen.split(" ")[1] === "b" ? "b" : "w"
 }
 
-// One position, not a replay of the game. The FEN carries checkmate,
-// stalemate, material and the fifty-move clock. It does not carry the
-// repetition list, so threefold repetition is not reported from here.
-function gameOverAt(fen: string): boolean {
-  try {
-    return new Chess(fen).isGameOver()
-  } catch {
-    return false
-  }
-}
-
-export function deriveState(line: GameLine, shown?: ShownPosition): GameState {
-  const fen = shown?.fen ?? fenAt(line)
+export function deriveState(line: GameLine): GameState {
+  const fen = fenAt(line)
   return {
     initialFen: line.initialFen,
     fen,
-    pgn: line.pgn ?? "",
     history: line.history,
     currentMoveIndex: line.currentMoveIndex,
-    turn: shown?.turn ?? turnOf(fen),
-    isGameOver: shown?.isGameOver ?? gameOverAt(fen),
+    turn: turnOf(fen),
     meta: line.meta,
     variation: line.variation,
     variationIndex: line.variationIndex,
   }
+}
+
+// What makes two positions the same for the repetition rule: the pieces, the
+// side to move, castling rights and the en passant square.
+function repetitionKey(fen: string): string {
+  return fen.split(" ", 4).join(" ")
+}
+
+/**
+ * The line ends on the shown position, which stands there for the third time.
+ * Compares the stored FENs, so a step does not replay the game. Mid-game a
+ * repetition only allows a claim, and a game that has another result in its
+ * PGN was not drawn, so neither counts.
+ */
+export function isDrawnByRepetition(state: GameState): boolean {
+  const { history, variation, variationIndex, meta } = state
+  const inVariation = variation !== null && variationIndex !== null
+  const lineLength = inVariation
+    ? variation.branchIndex + variation.moves.length
+    : history.length
+  const moves = getCurrentLine(state)
+  if (moves.length < lineLength) return false
+  if (!inVariation && meta.result && meta.result !== "1/2-1/2") return false
+
+  const shown = repetitionKey(state.fen)
+  const line = [state.initialFen, ...moves.map((move) => move.fen)]
+  return line.filter((fen) => repetitionKey(fen) === shown).length >= 3
 }
 
 export function navigateToPly(state: GameState, index: number): GameState {
@@ -156,7 +163,6 @@ function lineAfterMove(state: GameState, entry: MoveEntry): GameLine {
     meta: state.meta,
     variation,
     variationIndex,
-    pgn: state.pgn,
   }
 
   if (variation && variationIndex !== null) {
@@ -202,12 +208,7 @@ export function playMove(
     const played = chess.move({ from, to, promotion })
     if (!played) return null
     return deriveState(
-      lineAfterMove(state, newMoveEntry(played.san, played.after)),
-      {
-        fen: played.after,
-        turn: chess.turn(),
-        isGameOver: chess.isGameOver(),
-      }
+      lineAfterMove(state, newMoveEntry(played.san, played.after))
     )
   } catch {
     return null
@@ -232,22 +233,15 @@ export function branchVariation(
       promotion: uci[4],
     })
     if (!played) return null
-    return deriveState(
-      {
-        ...state,
-        currentMoveIndex: branchIndex,
-        variation: {
-          branchIndex,
-          moves: [newMoveEntry(played.san, played.after)],
-        },
-        variationIndex: 1,
+    return deriveState({
+      ...state,
+      currentMoveIndex: branchIndex,
+      variation: {
+        branchIndex,
+        moves: [newMoveEntry(played.san, played.after)],
       },
-      {
-        fen: played.after,
-        turn: chess.turn(),
-        isGameOver: chess.isGameOver(),
-      }
-    )
+      variationIndex: 1,
+    })
   } catch {
     return null
   }
@@ -271,23 +265,14 @@ export function positionFromFen(fen: string): GameState | null {
   try {
     const chess = new Chess()
     chess.load(fen)
-    const normalized = chess.fen()
-    return deriveState(
-      {
-        history: [],
-        currentMoveIndex: 0,
-        initialFen: normalized,
-        meta: EMPTY_GAME_META,
-        variation: null,
-        variationIndex: null,
-        pgn: "",
-      },
-      {
-        fen: normalized,
-        turn: chess.turn(),
-        isGameOver: chess.isGameOver(),
-      }
-    )
+    return deriveState({
+      history: [],
+      currentMoveIndex: 0,
+      initialFen: chess.fen(),
+      meta: EMPTY_GAME_META,
+      variation: null,
+      variationIndex: null,
+    })
   } catch {
     return null
   }
@@ -310,7 +295,6 @@ export function positionFromParsedGame(parsed: ParsedGame): GameState {
     meta: parsed.meta,
     variation: null,
     variationIndex: null,
-    pgn: parsed.pgn,
   })
 }
 
@@ -344,37 +328,9 @@ export function positionFromSnapshot(snapshot: GameState): GameState | null {
       meta: snapshot.meta ?? EMPTY_GAME_META,
       variation,
       variationIndex: variation ? variationIndex : null,
-      pgn: typeof snapshot.pgn === "string" ? snapshot.pgn : "",
     }
-    const fen = fenAt(line)
-    const chess = new Chess(fen)
-    return deriveState(line, {
-      fen,
-      turn: chess.turn(),
-      isGameOver: chess.isGameOver(),
-    })
+    return validateFen(fenAt(line)).ok ? deriveState(line) : null
   } catch {
     return null
-  }
-}
-
-// Full main line, including player headers. Called from the debounced
-// session save, not while browsing. A variation stays on the session object;
-// this string is the game itself.
-export function buildPgn(state: GameState): string {
-  try {
-    const chess = new Chess(state.initialFen)
-    const meta = state.meta
-    if (meta?.white) chess.setHeader("White", meta.white)
-    if (meta?.black) chess.setHeader("Black", meta.black)
-    if (meta?.whiteElo) chess.setHeader("WhiteElo", meta.whiteElo)
-    if (meta?.blackElo) chess.setHeader("BlackElo", meta.blackElo)
-    for (const move of state.history) {
-      if (!chess.move(move.san)) return state.pgn
-    }
-    if (meta?.result) chess.setHeader("Result", meta.result)
-    return chess.pgn()
-  } catch {
-    return state.pgn
   }
 }
