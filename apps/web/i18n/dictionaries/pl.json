@@ -91,6 +91,7 @@
     "noAnalysis": "Brak analizy",
     "checkmate": "Mat – koniec partii",
     "stalemate": "Pat – remis",
+    "repetition": "Trzykrotne powtórzenie – remis",
     "engineOff": "Silnik wyłączony",
     "engineRunningTip": "Silnik działa – kliknij, aby zatrzymać",
     "engineStartTip": "Uruchom analizę silnika",

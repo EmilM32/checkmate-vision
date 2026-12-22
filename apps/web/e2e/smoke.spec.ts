@@ -677,6 +677,50 @@ test.describe("game import and moves", () => {
   })
 })
 
+test.describe("threefold repetition", () => {
+  const NOTICE = "Trzykrotne powtórzenie – remis"
+  const MOVES = "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8"
+
+  test("says that a game without a result ended in a draw", async ({
+    page,
+  }) => {
+    await page.goto("/")
+    await page
+      .locator('textarea[placeholder="Wklej PGN..."]:visible')
+      .fill(MOVES)
+    await page.getByRole("button", { name: "Wczytaj PGN" }).click()
+
+    const panel = page.getByTestId("engine-position").filter({ visible: true })
+    await expect(panel.getByText(NOTICE)).toBeVisible()
+
+    await page.keyboard.press("ArrowLeft")
+    await expect(panel.getByText(NOTICE)).toHaveCount(0)
+    await page.keyboard.press("End")
+    await expect(panel.getByText(NOTICE)).toBeVisible()
+
+    // The engine sees one position, so its lines stay under the notice.
+    await page.getByRole("button", { name: "Silnik", exact: true }).click()
+    await expect(panel.getByTestId("pv-score").first()).toBeVisible({
+      timeout: 30_000,
+    })
+    await expect(panel.getByText(NOTICE)).toBeVisible()
+    await expect(panel.getByText("Brak analizy")).toHaveCount(0)
+  })
+
+  test("keeps the result of a game that was won", async ({ page }) => {
+    await page.goto("/")
+    await page
+      .locator('textarea[placeholder="Wklej PGN..."]:visible')
+      .fill(`[Result "1-0"]\n\n${MOVES} 1-0`)
+    await page.getByRole("button", { name: "Wczytaj PGN" }).click()
+
+    await expect(
+      page.getByText("1-0", { exact: true }).filter({ visible: true })
+    ).toBeVisible()
+    await expect(page.getByText(NOTICE)).toHaveCount(0)
+  })
+})
+
 test.describe("typed moves", () => {
   // Only the keyboard: Tab to the field, then a move and Enter.
   async function focusMoveField(page: Page) {

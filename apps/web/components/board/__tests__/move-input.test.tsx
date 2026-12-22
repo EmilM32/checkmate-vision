@@ -41,7 +41,7 @@ describe("MoveInput", () => {
   it("plays the move, clears the field and keeps the focus", () => {
     render(<MoveInput />)
     const field = type("Sf3")
-    expect(makeMove).toHaveBeenCalledExactlyOnceWith("g1", "f3", undefined)
+    expect(makeMove).toHaveBeenCalledExactlyOnceWith("g1", "f3", undefined, fen)
     expect(field.value).toBe("")
     expect(document.activeElement).toBe(field)
   })
@@ -50,7 +50,7 @@ describe("MoveInput", () => {
     fen = PROMOTION
     render(<MoveInput />)
     type("e8=H")
-    expect(makeMove).toHaveBeenCalledExactlyOnceWith("e7", "e8", "q")
+    expect(makeMove).toHaveBeenCalledExactlyOnceWith("e7", "e8", "q", fen)
   })
 
   it("keeps a wrong move in the field and says so politely", () => {

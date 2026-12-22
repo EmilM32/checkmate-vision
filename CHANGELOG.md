@@ -20,6 +20,10 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ### Fixed
 
+- A move made right after a step, or right after a new game, is played from the
+  position on the board. It could be refused, or reported as played and lost.
+- A game that ends in a threefold repetition says so above the engine lines,
+  unless its PGN gives another result.
 - Tab goes straight to the first named button. The pieces on the board are no longer 32
   unnamed buttons for the keyboard and screen readers. Dragging is the same.
 - Arrow keys apply each step to the latest position. A fast repeat used to
@@ -158,9 +162,10 @@ Expected length, "undefined"`. The pulse had no starting radius, so the
   movement.
 - Browsing a game reads the position stored on the move instead of replaying
   every earlier move. One arrow key is one update: the engine score clears in
-  that same update. The PGN of the main line is written when the session is
-  saved, and that save already waits 350 ms after the last change. Move-list
-  buttons that did not change stay as they are.
+  that same update. Move-list buttons that did not change stay as they are.
+- The game state and the saved session no longer hold a PGN copy or a
+  game-over flag. Nothing read them, and both could be out of date. Sessions
+  saved earlier still open.
 - Live analysis runs through the same engine driver as game analysis.
 - Node.js must be `^22.13.0 || >=24.0.0` (22 LTS; `.nvmrc` is `22`). Node 20
   is out: it reached end of life in April 2026, and CI does not test it.

@@ -9,6 +9,7 @@ import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
 import { useUI } from "@/hooks/use-ui"
 import type { EngineScore } from "@/context/engine-context"
+import { isDrawnByRepetition } from "@/lib/chess/game-line"
 import { getTerminalScore } from "@/lib/chess/move-analysis"
 import { formatSignedEval } from "@/lib/engine/eval"
 import { PV_LINE_COLORS, PV_LINE_LABEL_KEYS } from "@/lib/chess/pv-line-colors"
@@ -43,6 +44,24 @@ function scoreColorClass(score: EngineScore | null): string {
 }
 
 export function PVLines() {
+  const { t } = useI18n()
+  const { state } = useGame()
+  const isDrawn = useMemo(() => isDrawnByRepetition(state), [state])
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      {/* The engine knows one position, not the game, so its lines stay. */}
+      {isDrawn ? (
+        <p className="rounded-md bg-muted/50 px-3 py-2 text-sm font-medium text-foreground/80">
+          {t("analysis.repetition")}
+        </p>
+      ) : null}
+      <EngineLines />
+    </div>
+  )
+}
+
+function EngineLines() {
   const { t } = useI18n()
   const { state: engineState, retryEngine } = useEngine()
   const { state: gameState } = useGame()

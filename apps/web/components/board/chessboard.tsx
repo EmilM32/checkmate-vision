@@ -237,7 +237,7 @@ export function InteractiveChessboard() {
         return false
       }
 
-      return makeMove(sourceSquare, targetSquare)
+      return makeMove(sourceSquare, targetSquare, undefined, state.fen)
     },
     [makeMove, state.fen]
   )
@@ -245,10 +245,10 @@ export function InteractiveChessboard() {
   const handlePromotionSelect = useCallback(
     (promotion: PromotionPiece) => {
       if (!pendingPromotion) return
-      makeMove(pendingPromotion.from, pendingPromotion.to, promotion)
+      makeMove(pendingPromotion.from, pendingPromotion.to, promotion, state.fen)
       setPendingPromotion(null)
     },
-    [makeMove, pendingPromotion]
+    [makeMove, pendingPromotion, state.fen]
   )
 
   return (
