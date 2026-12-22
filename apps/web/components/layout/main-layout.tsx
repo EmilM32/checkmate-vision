@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useRef, useState, useSyncExternalStore } from "react"
+import { DEFAULT_POSITION } from "chess.js"
 import { AnimatePresence, motion } from "framer-motion"
 import {
   Card,
@@ -71,7 +72,7 @@ export function MainLayout() {
   const [mobileTab, setMobileTab] = useState<MobileTab>("analysis")
   const boardExportRef = useRef<HTMLElement>(null)
 
-  const { newGame } = useGame()
+  const { state: gameState, newGame } = useGame()
   useBoardKeyboard()
   const { resetEngine } = useEngine()
   const { state: uiState, dispatch: uiDispatch } = useUI()
@@ -94,6 +95,9 @@ export function MainLayout() {
     uiDispatch({ type: "UI_RESET" })
     clearPersistedSession()
   }, [newGame, resetEngine, uiDispatch])
+
+  const confirmNewAnalysis =
+    gameState.history.length > 0 || gameState.fen !== DEFAULT_POSITION
 
   const topPlayerColor = uiState.boardFlipped ? "white" : "black"
   const bottomPlayerColor = uiState.boardFlipped ? "black" : "white"
@@ -134,13 +138,14 @@ export function MainLayout() {
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
               {/* Size container: the board group takes the largest square
                   that fits next to the eval bar (w-7) and between the two
-                  player bars (h-9 each) and, from lg, the controls row
-                  (2.5rem), whatever the rest of the layout.
+                  player bars (h-9 each) and, from lg, the controls
+                  (6.25rem: navigation, gap, toolbar), whatever the rest of
+                  the layout.
                   Below lg the page scrolls instead: the board follows the
                   width, capped so it stays within the viewport height
                   together with the bars and the controls under it. */}
               <div className="[container-type:inline-size] flex justify-center lg:[container-type:size] lg:min-h-0 lg:flex-1 lg:items-center">
-                <div className="flex w-[min(100cqw,calc(100svh-9rem+1.75rem))] flex-col lg:w-[min(100cqw,calc(100cqh-7rem+1.75rem))]">
+                <div className="flex w-[min(100cqw,calc(100svh-9rem+1.75rem))] flex-col lg:w-[min(100cqw,calc(100cqh-9rem))]">
                   <div className="pl-7">
                     <PlayerBar color={topPlayerColor} />
                   </div>
@@ -153,12 +158,15 @@ export function MainLayout() {
                   <div className="pl-7">
                     <PlayerBar color={bottomPlayerColor} />
                   </div>
-                  {/* Controls span the board's width, not the column's. */}
-                  <div className="hidden h-10 items-center justify-between gap-2 pt-2 pl-7 lg:flex">
-                    <NavigationControls />
+                  {/* Controls span the board: navigation centered, toolbar on the right. */}
+                  <div className="hidden flex-col gap-1 pt-2 pl-7 lg:flex">
+                    <div className="flex justify-center">
+                      <NavigationControls />
+                    </div>
                     <Toolbar
                       onExport={handleExport}
                       onNewAnalysis={handleNewAnalysis}
+                      confirmNewAnalysis={confirmNewAnalysis}
                     />
                   </div>
                 </div>
@@ -169,6 +177,7 @@ export function MainLayout() {
                 <Toolbar
                   onExport={handleExport}
                   onNewAnalysis={handleNewAnalysis}
+                  confirmNewAnalysis={confirmNewAnalysis}
                 />
               </div>
 

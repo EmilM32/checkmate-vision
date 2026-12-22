@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Button } from "@workspace/ui/components/button"
 import {
   Popover,
@@ -16,11 +16,13 @@ import {
   ChartLine,
   CircleHelp,
   Download,
+  Ellipsis,
   FlipVertical,
   Layers,
   MoveRight,
   RotateCcw,
 } from "lucide-react"
+import { Dialog, DropdownMenu } from "radix-ui"
 
 import { HeatmapLegend } from "@/components/board/heatmap-overlay"
 import { AnalysisLegend } from "@/components/layout/analysis-legend"
@@ -30,6 +32,7 @@ import { useUI } from "@/hooks/use-ui"
 type ToolbarProps = {
   onExport: () => void
   onNewAnalysis: () => void
+  confirmNewAnalysis?: boolean
 }
 
 const TOOLBAR_ITEMS = [
@@ -40,8 +43,12 @@ const TOOLBAR_ITEMS = [
   { key: "flip", icon: FlipVertical },
 ] as const
 
-// Icon buttons show their name in a tooltip on hover and focus, and expose
-// it to assistive technology.
+const focusRing =
+  "focus-visible:!border-foreground focus-visible:!shadow-[0_0_0_3px_var(--foreground)]"
+
+const fade =
+  "data-[state=open]:animate-[cv-fade-in_150ms_ease-out] data-[state=closed]:animate-[cv-fade-out_100ms_ease-in]"
+
 function WithTooltip({
   label,
   children,
@@ -57,9 +64,24 @@ function WithTooltip({
   )
 }
 
-export function Toolbar({ onExport, onNewAnalysis }: ToolbarProps) {
+export function Toolbar({
+  onExport,
+  onNewAnalysis,
+  confirmNewAnalysis = false,
+}: ToolbarProps) {
   const { t } = useI18n()
   const { state: uiState, dispatch } = useUI()
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const moreRef = useRef<HTMLButtonElement>(null)
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const confirmTimer = useRef(0)
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(confirmTimer.current)
+    },
+    []
+  )
 
   const nextHeatmapMode = uiState.heatmapMode === "net" ? "split" : "net"
   const heatmapModeLabel =
@@ -73,53 +95,75 @@ export function Toolbar({ onExport, onNewAnalysis }: ToolbarProps) {
     (key === "chart" && uiState.showEvalChart) ||
     (key === "flip" && uiState.boardFlipped)
 
+  function selectNewAnalysis() {
+    if (!confirmNewAnalysis) return
+    window.clearTimeout(confirmTimer.current)
+    confirmTimer.current = window.setTimeout(() => setConfirmOpen(true), 0)
+  }
+
   return (
-    <div className="flex flex-wrap items-center justify-end gap-1.5">
-      {TOOLBAR_ITEMS.map(({ key, icon: Icon }) => (
-        <WithTooltip key={key} label={t(`toolbar.${key}`)}>
-          <Button
-            variant={isActive(key) ? "secondary" : "ghost"}
-            size="icon"
-            className="size-8"
-            aria-label={t(`toolbar.${key}`)}
-            aria-pressed={key === "export" ? undefined : isActive(key)}
-            onClick={() => {
-              if (key === "heatmap") {
-                dispatch({ type: "UI_TOGGLE_HEATMAP" })
-                return
-              }
+    <div className="flex flex-wrap items-center justify-end gap-1 lg:flex-nowrap">
+      {TOOLBAR_ITEMS.map(({ key, icon: Icon }) => {
+        const label = t(`toolbar.${key}`)
+        const active = key !== "export" && isActive(key)
 
-              if (key === "arrows") {
-                dispatch({ type: "UI_TOGGLE_ARROWS" })
-                return
-              }
+        return (
+          <WithTooltip key={key} label={label}>
+            <Button
+              type="button"
+              variant={active ? "secondary" : "ghost"}
+              size="icon"
+              className={`size-11 lg:h-11 lg:w-auto lg:min-w-14 lg:flex-col lg:gap-0.5 lg:px-1 ${focusRing} ${
+                active
+                  ? "pointer-coarse:hover:!bg-secondary"
+                  : "pointer-coarse:hover:!bg-transparent"
+              }`}
+              aria-label={label}
+              aria-pressed={key === "export" ? undefined : active}
+              onClick={() => {
+                if (key === "heatmap") {
+                  dispatch({ type: "UI_TOGGLE_HEATMAP" })
+                  return
+                }
 
-              if (key === "chart") {
-                dispatch({ type: "UI_TOGGLE_EVAL_CHART" })
-                return
-              }
+                if (key === "arrows") {
+                  dispatch({ type: "UI_TOGGLE_ARROWS" })
+                  return
+                }
 
-              if (key === "export") {
-                onExport()
-                return
-              }
+                if (key === "chart") {
+                  dispatch({ type: "UI_TOGGLE_EVAL_CHART" })
+                  return
+                }
 
-              if (key === "flip") {
+                if (key === "export") {
+                  onExport()
+                  return
+                }
+
                 dispatch({ type: "UI_TOGGLE_BOARD_FLIPPED" })
-              }
-            }}
-          >
-            <Icon className="size-4" />
-          </Button>
-        </WithTooltip>
-      ))}
+              }}
+            >
+              <Icon className="size-[18px]" />
+              <span
+                className={`hidden text-xs leading-none lg:block ${
+                  active ? "font-semibold" : ""
+                }`}
+              >
+                {label}
+              </span>
+            </Button>
+          </WithTooltip>
+        )
+      })}
 
       {uiState.showHeatmap ? (
         <WithTooltip label={t("heatmap.modeToggle")}>
           <Button
+            type="button"
             variant="outline"
             size="sm"
-            className="h-8 px-2 text-xs font-semibold tracking-wide uppercase"
+            className={`h-11 px-2 text-xs font-semibold tracking-wide uppercase pointer-coarse:min-w-11 pointer-coarse:hover:!bg-background dark:pointer-coarse:hover:!bg-transparent ${focusRing}`}
             onClick={() => {
               dispatch({
                 type: "UI_SET_HEATMAP_MODE",
@@ -136,12 +180,13 @@ export function Toolbar({ onExport, onNewAnalysis }: ToolbarProps) {
         <WithTooltip label={t("help.open")}>
           <PopoverTrigger asChild>
             <Button
+              type="button"
               variant="ghost"
               size="icon"
-              className="size-8"
+              className={`size-11 pointer-coarse:hover:!bg-transparent ${focusRing}`}
               aria-label={t("help.open")}
             >
-              <CircleHelp className="size-4" />
+              <CircleHelp className="size-5" />
             </Button>
           </PopoverTrigger>
         </WithTooltip>
@@ -155,15 +200,86 @@ export function Toolbar({ onExport, onNewAnalysis }: ToolbarProps) {
         </PopoverContent>
       </Popover>
 
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-8"
-        onClick={onNewAnalysis}
-      >
-        <RotateCcw className="mr-1 size-4" />
-        {t("common.new")}
-      </Button>
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger asChild>
+          <Button
+            ref={moreRef}
+            type="button"
+            variant="ghost"
+            size="icon"
+            className={`size-11 pointer-coarse:hover:!bg-transparent ${focusRing}`}
+            aria-label={t("toolbar.more")}
+          >
+            <Ellipsis className="size-5" />
+          </Button>
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content
+            side="top"
+            align="end"
+            sideOffset={6}
+            className={`z-50 min-w-44 rounded-2xl bg-popover p-1 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-hidden ${fade}`}
+          >
+            <DropdownMenu.Item
+              className="flex min-h-9 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm outline-none select-none focus-visible:!shadow-[0_0_0_3px_var(--foreground)] pointer-coarse:min-h-11 pointer-fine:data-highlighted:bg-muted pointer-fine:data-highlighted:text-foreground"
+              onSelect={selectNewAnalysis}
+            >
+              <RotateCcw className="size-[18px]" />
+              {t("toolbar.newAnalysis")}
+            </DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+
+      <Dialog.Root open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay
+            className={`fixed inset-0 z-50 bg-black/50 ${fade}`}
+          />
+          <Dialog.Content
+            className={`fixed top-1/2 left-1/2 z-50 w-[min(360px,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-background p-5 text-foreground shadow-lg ring-1 ring-foreground/10 outline-hidden ${fade}`}
+            onOpenAutoFocus={(event) => {
+              event.preventDefault()
+              cancelRef.current?.focus({
+                focusVisible: true,
+              } as FocusOptions)
+            }}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault()
+              moreRef.current?.focus()
+            }}
+          >
+            <Dialog.Title className="text-sm font-semibold">
+              {t("newAnalysisDialog.title")}
+            </Dialog.Title>
+            <Dialog.Description className="mt-2 text-sm text-foreground">
+              {t("newAnalysisDialog.body")}
+            </Dialog.Description>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <Button
+                ref={cancelRef}
+                type="button"
+                variant="outline"
+                className={`h-9 px-4 pointer-coarse:h-11 pointer-coarse:min-w-11 ${focusRing}`}
+                onClick={() => setConfirmOpen(false)}
+              >
+                {t("newAnalysisDialog.cancel")}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                className={`h-9 px-4 text-[#9f1239] dark:text-destructive pointer-coarse:h-11 pointer-coarse:min-w-11 ${focusRing}`}
+                onClick={() => {
+                  setConfirmOpen(false)
+                  onNewAnalysis()
+                }}
+              >
+                {t("newAnalysisDialog.confirm")}
+              </Button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   )
 }

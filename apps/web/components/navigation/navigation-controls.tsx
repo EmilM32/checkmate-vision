@@ -12,6 +12,9 @@ import {
 import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
 
+const navButtonClass =
+  "size-11 pointer-coarse:hover:!bg-transparent focus-visible:!border-foreground focus-visible:!shadow-[0_0_0_3px_var(--foreground)]"
+
 export function NavigationControls() {
   const { t } = useI18n()
   const { state, goToMove, stepForward, stepBack, goToEnd } = useGame()
@@ -30,52 +33,50 @@ export function NavigationControls() {
   const goNext = stepForward
   const goLast = goToEnd
 
+  const items = [
+    {
+      label: t("navigation.first"),
+      icon: ChevronsLeft,
+      disabled: atStart,
+      onClick: goFirst,
+    },
+    {
+      label: t("navigation.previous"),
+      icon: ChevronLeft,
+      disabled: atStart,
+      onClick: goPrev,
+    },
+    {
+      label: t("navigation.next"),
+      icon: ChevronRight,
+      disabled: atEnd,
+      onClick: goNext,
+    },
+    {
+      label: t("navigation.last"),
+      icon: ChevronsRight,
+      disabled: atEnd,
+      onClick: goLast,
+    },
+  ]
+
   return (
     <div className="flex items-center gap-1">
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-8"
-        disabled={atStart}
-        onClick={goFirst}
-        aria-label={t("navigation.first")}
-        title={t("navigation.first")}
-      >
-        <ChevronsLeft className="size-4" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-8"
-        disabled={atStart}
-        onClick={goPrev}
-        aria-label={t("navigation.previous")}
-        title={t("navigation.previous")}
-      >
-        <ChevronLeft className="size-4" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-8"
-        disabled={atEnd}
-        onClick={goNext}
-        aria-label={t("navigation.next")}
-        title={t("navigation.next")}
-      >
-        <ChevronRight className="size-4" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-8"
-        disabled={atEnd}
-        onClick={goLast}
-        aria-label={t("navigation.last")}
-        title={t("navigation.last")}
-      >
-        <ChevronsRight className="size-4" />
-      </Button>
+      {items.map(({ label, icon: Icon, disabled, onClick }) => (
+        <Button
+          key={label}
+          type="button"
+          variant="ghost"
+          size="icon"
+          className={navButtonClass}
+          disabled={disabled}
+          onClick={onClick}
+          aria-label={label}
+          title={label}
+        >
+          <Icon className="size-5" />
+        </Button>
+      ))}
     </div>
   )
 }
