@@ -126,7 +126,34 @@
   "summary": {
     "title": "Game summary",
     "accuracy": "accuracy",
-    "jumpTo": "Go to: {{label}} (the next one on each click)"
+    "jumpTo": "Go to: {{label}} (the next one on each click)",
+    "counts": {
+      "brilliant": {
+        "one": "Brilliant",
+        "few": "Brilliant",
+        "many": "Brilliant"
+      },
+      "great": {
+        "one": "Great",
+        "few": "Great",
+        "many": "Great"
+      },
+      "inaccuracy": {
+        "one": "Inaccuracy",
+        "few": "Inaccuracies",
+        "many": "Inaccuracies"
+      },
+      "mistake": {
+        "one": "Mistake",
+        "few": "Mistakes",
+        "many": "Mistakes"
+      },
+      "blunder": {
+        "one": "Blunder",
+        "few": "Blunders",
+        "many": "Blunders"
+      }
+    }
   },
   "classification": {
     "brilliant": "Brilliant",
@@ -201,11 +228,23 @@
   "moveCard": {
     "title": "This move",
     "eval": "Eval: {{before}} → {{after}}",
-    "winChanceLoss": "−{{points}} pts win chance",
-    "best": "Engine's choice:",
-    "wasBest": "The engine's best move.",
-    "playBest": "Play as variation",
-    "enableEngine": "Turn the engine on to judge your move in the variation."
+    "showBest": "Show {{move}} as a variation",
+    "enableEngine": "Turn the engine on to judge your move in the variation.",
+    "sentence": {
+      "brilliant": "Brilliant move!!",
+      "great": "Great move!",
+      "best": "The engine's best move.",
+      "asGoodAs": "As good as {{move}}, the engine's choice.",
+      "good": "Good move.",
+      "preferred": "The engine preferred {{move}}.",
+      "inaccuracy": "Inaccuracy.",
+      "inaccuracyLoss": "Inaccuracy: you lose {{points}}% of your chances.",
+      "mistake": "Mistake.",
+      "mistakeLoss": "Mistake: you lose {{points}}% of your chances.",
+      "blunder": "Blunder.",
+      "blunderLoss": "Blunder: you lose {{points}}% of your chances of a good result.",
+      "better": "{{move}} was better."
+    }
   },
   "evalBar": {
     "off": "Evaluation unavailable – engine is off",

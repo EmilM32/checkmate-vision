@@ -186,7 +186,13 @@ export function AnalysisPanel() {
           ) : null}
         </div>
       </CardHeader>
-      <CardContent className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden p-0">
+      {/* On a short screen the content scrolls, so nothing below the card is
+          cut off. */}
+      <CardContent className="flex min-h-0 flex-1 flex-col gap-0 overflow-x-hidden overflow-y-auto p-0">
+        <div className="space-y-2 border-b border-border/50 px-4 py-2 empty:hidden">
+          <GameSummary />
+          <MoveCard />
+        </div>
         <div
           className="border-b border-border/50 px-4 py-3"
           data-testid="engine-position"
@@ -200,10 +206,6 @@ export function AnalysisPanel() {
           </div>
         ) : null}
 
-        <div className="space-y-2 border-b border-border/50 px-4 py-2 empty:hidden">
-          <GameSummary />
-          <MoveCard />
-        </div>
         {/* From xl the move list lives in the game panel left of the board. */}
         <div className="h-48 overflow-hidden px-4 py-3 lg:h-auto lg:min-h-32 lg:flex-1 xl:hidden">
           <MoveList />

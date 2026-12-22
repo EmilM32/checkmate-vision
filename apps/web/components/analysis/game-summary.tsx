@@ -6,6 +6,7 @@ import { useEngine } from "@/hooks/use-engine"
 import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
 import { useUI } from "@/hooks/use-ui"
+import { getPluralForm } from "@/i18n/plural"
 import {
   CLASSIFICATION_LABEL_KEYS,
   CLASSIFICATION_SYMBOLS,
@@ -27,7 +28,7 @@ const COUNTED: MoveClassification[] = [
 
 /** Accuracy and notable moves per player once the whole game is analysed. */
 export function GameSummary() {
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
   const { state, goToMove } = useGame()
   const { state: engineState } = useEngine()
   const { state: uiState } = useUI()
@@ -77,17 +78,16 @@ export function GameSummary() {
                 {t("summary.accuracy")}
               </span>
             </div>
-            <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 font-mono text-sm">
+            <div className="-mx-1 mt-1 flex flex-wrap gap-x-1">
               {COUNTED.filter((kind) => counts[kind] > 0).map((kind) => (
                 // Each click jumps to the next such move of this player.
                 <button
                   key={kind}
                   type="button"
-                  className="cursor-pointer rounded px-0.5 hover:bg-muted"
+                  className="inline-flex min-h-6 min-w-6 cursor-pointer items-center gap-1 rounded px-1 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-foreground/80 touch-or-narrow:min-h-11 touch-or-narrow:min-w-11"
                   title={t("summary.jumpTo", {
                     label: t(CLASSIFICATION_LABEL_KEYS[kind]),
                   })}
-                  aria-label={`${t(CLASSIFICATION_LABEL_KEYS[kind])}: ${counts[kind]}`}
                   onClick={() => {
                     const ply = findKeyMove(
                       state.history,
@@ -102,12 +102,18 @@ export function GameSummary() {
                   }}
                 >
                   <span
-                    className="font-bold"
+                    aria-hidden="true"
+                    className="font-mono font-bold"
                     style={{ color: CLASSIFICATION_TEXT_COLORS[kind] }}
                   >
                     {CLASSIFICATION_SYMBOLS[kind]}
-                  </span>{" "}
-                  {counts[kind]}
+                  </span>
+                  <span className="font-mono">{counts[kind]}</span>{" "}
+                  <span className="text-xs">
+                    {t(
+                      `summary.counts.${kind}.${getPluralForm(locale, counts[kind])}`
+                    )}
+                  </span>
                 </button>
               ))}
             </div>

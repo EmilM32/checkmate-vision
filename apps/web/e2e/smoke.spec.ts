@@ -342,6 +342,22 @@ test.describe("engine analysis", () => {
     ).toBeVisible()
     expect(await accuracy("white")).toBeGreaterThan(await accuracy("black"))
 
+    // From the top: accuracy, this move, engine lines.
+    await page.keyboard.press("End")
+    await page.keyboard.press("ArrowLeft")
+    const card = page.locator("[data-testid=move-card]:visible")
+    await expect(card.getByRole("heading", { name: "Ten ruch" })).toBeVisible()
+    await expect(card.getByTestId("move-sentence")).toHaveText(
+      /^Gruby błąd: tracisz \d+% szans na korzystny wynik\. Lepsze było \S+\.$/
+    )
+    const tops = await Promise.all(
+      ["game-summary", "move-card", "engine-position"].map(
+        async (id) =>
+          (await page.locator(`[data-testid=${id}]:visible`).boundingBox())!.y
+      )
+    )
+    expect(tops).toEqual([...tops].sort((a, b) => a - b))
+
     // Shift + → jumps from the start to the first error (?!, ? or ??).
     await page.keyboard.press("Home")
     await page.keyboard.press("Shift+ArrowRight")
@@ -354,6 +370,7 @@ test.describe("engine analysis", () => {
     await expect(
       page.locator("[data-testid=game-summary]:visible")
     ).toHaveCount(0)
+    await expect(card).toHaveCount(0)
   })
 
   test("keeps analysing after a checkmate position", async ({ page }) => {
@@ -660,6 +677,45 @@ test.describe("mobile layout", () => {
     )
     expect(overflow).toBeLessThanOrEqual(0)
   })
+
+  for (const tab of ["Analiza", "Ruchy"]) {
+    test(`keeps the board in view while stepping in "${tab}"`, async ({
+      page,
+    }) => {
+      const moves = "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. Nf3 Nf6"
+      await page.goto("/")
+      await page
+        .locator('textarea[placeholder="Wklej PGN..."]:visible')
+        .fill(`${moves} 6. e4 e5 7. d4 d5 8. c4 c5 9. b4 b5 10. a4 a5`)
+      await page.getByRole("button", { name: "Wczytaj PGN" }).click()
+      await page.getByRole("tab", { name: tab }).click()
+      await page.getByRole("button", { name: "Pierwszy ruch" }).click()
+      await page.evaluate(() => window.scrollTo(0, 0))
+
+      const list = page.locator("[data-testid=move-list]:visible")
+      const next = page.getByRole("button", { name: "Następny ruch" })
+      for (let ply = 1; ply <= 20; ply++) {
+        await next.click()
+        await expect(list).toHaveAttribute("data-ply", String(ply))
+      }
+
+      // The list follows the move, the page stays with the board.
+      await expect
+        .poll(() =>
+          list.evaluate((element) => {
+            const box = element
+              .closest("[data-slot=scroll-area-viewport]")!
+              .getBoundingClientRect()
+            const move = element
+              .querySelector('[aria-current="step"]')!
+              .getBoundingClientRect()
+            return move.top >= box.top - 1 && move.bottom <= box.bottom + 1
+          })
+        )
+        .toBe(true)
+      expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    })
+  }
 })
 
 test.describe("wide layout", () => {
@@ -1054,6 +1110,8 @@ test.describe("variations", () => {
 
     const card = page.locator("[data-testid=move-card]:visible")
     await expect(card).toContainText("Qh5", { timeout: 40_000 })
-    await expect(card).toContainText("Wybór silnika")
+    await expect(card.getByTestId("move-sentence")).toHaveText(
+      /(Lepsze było|Silnik wolał|równie dobry jak) \S+/
+    )
   })
 })

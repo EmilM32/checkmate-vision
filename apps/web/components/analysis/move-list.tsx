@@ -230,10 +230,23 @@ export function MoveList() {
   }, [variation, goToMove])
 
   useEffect(() => {
-    activeRef.current?.scrollIntoView({
-      block: "nearest",
-      behavior: reduceMotion ? "auto" : "smooth",
-    })
+    const active = activeRef.current
+    if (!active) return
+    const behavior = reduceMotion ? "auto" : "smooth"
+
+    // Below lg the page scrolls as well, and scrollIntoView would move it
+    // down to the list, taking the board out of view on every step.
+    const list = active.closest("[data-slot=scroll-area-viewport]")
+    if (list && window.matchMedia("(width < 64rem)").matches) {
+      const move = active.getBoundingClientRect()
+      const box = list.getBoundingClientRect()
+      const top =
+        Math.min(0, move.top - box.top) || Math.max(0, move.bottom - box.bottom)
+      if (top !== 0) list.scrollBy({ top, behavior })
+      return
+    }
+
+    active.scrollIntoView({ block: "nearest", behavior })
   }, [state.currentMoveIndex, state.variationIndex, reduceMotion])
 
   if (state.history.length === 0) {
