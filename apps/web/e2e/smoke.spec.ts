@@ -776,6 +776,42 @@ test.describe("evaluation bar without a new score", () => {
   })
 })
 
+test.describe("language", () => {
+  test("switches from the menu by keyboard and keeps the game", async ({
+    page,
+  }) => {
+    await page.goto("/")
+    await openImportInputs(page)
+    await setFen(page, "4k3/8/8/8/8/8/8/3QK3 w - - 0 1")
+    await page
+      .getByRole("button", { name: "Więcej opcji" })
+      .filter({ visible: true })
+      .focus()
+    await page.keyboard.press("Enter")
+    await expect(
+      page.getByRole("menuitemradio", { name: "Polski" })
+    ).toHaveAttribute("aria-checked", "true")
+    await page.keyboard.press("End")
+    await expect(
+      page.getByRole("menuitemradio", { name: "English" })
+    ).toBeFocused()
+    await page.keyboard.press("Enter")
+
+    const more = page
+      .getByRole("button", { name: "More options" })
+      .filter({ visible: true })
+    await expect(more).toBeFocused()
+    await expect(page.locator("html")).toHaveAttribute("lang", "en")
+    await expect(page.getByTestId("board-position")).toHaveAttribute(
+      "data-fen",
+      "4k3/8/8/8/8/8/8/3QK3 w - - 0 1"
+    )
+
+    await page.reload()
+    await expect(more).toBeVisible()
+  })
+})
+
 test.describe("threefold repetition", () => {
   const NOTICE = "Trzykrotne powtórzenie – remis"
   const MOVES = "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8"

@@ -1,7 +1,7 @@
 "use client"
 
 import { ModeSwitch } from "@/components/layout/mode-switch"
-import { Preferences } from "@/components/layout/preferences"
+import { ThemeToggle } from "@/components/layout/theme-toggle"
 
 export function PageHeader() {
   return (
@@ -10,7 +10,7 @@ export function PageHeader() {
         CheckMate Vision
       </h1>
       <ModeSwitch className="min-w-0 flex-1" />
-      <Preferences compact />
+      <ThemeToggle compact />
     </header>
   )
 }

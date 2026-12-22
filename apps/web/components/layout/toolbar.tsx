@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { Button } from "@workspace/ui/components/button"
 import {
   Popover,
@@ -14,10 +14,12 @@ import {
 } from "@workspace/ui/components/tooltip"
 import {
   ChartLine,
+  Check,
   CircleHelp,
   Download,
   Ellipsis,
   FlipVertical,
+  Languages,
   Layers,
   MoveRight,
   RotateCcw,
@@ -28,6 +30,7 @@ import { HeatmapLegend } from "@/components/board/heatmap-overlay"
 import { AnalysisLegend } from "@/components/layout/analysis-legend"
 import { useI18n } from "@/hooks/use-i18n"
 import { useUI } from "@/hooks/use-ui"
+import { SUPPORTED_LOCALES, type Locale } from "@/i18n/config"
 
 type ToolbarProps = {
   onExport: () => void
@@ -49,6 +52,9 @@ const focusRing =
 const fade =
   "data-[state=open]:animate-[cv-fade-in_150ms_ease-out] data-[state=closed]:animate-[cv-fade-out_100ms_ease-in]"
 
+const menuItem =
+  "flex min-h-9 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm outline-none select-none focus-visible:!shadow-[0_0_0_3px_var(--foreground)] pointer-coarse:min-h-11 pointer-fine:data-highlighted:bg-muted pointer-fine:data-highlighted:text-foreground"
+
 function WithTooltip({
   label,
   children,
@@ -69,12 +75,13 @@ export function Toolbar({
   onNewAnalysis,
   confirmNewAnalysis = false,
 }: ToolbarProps) {
-  const { t } = useI18n()
+  const { locale, setLocale, isSwitchingLocale, t } = useI18n()
   const { state: uiState, dispatch } = useUI()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const confirmTimer = useRef(0)
+  const languageLabelId = useId()
 
   useEffect(
     () => () => {
@@ -221,12 +228,42 @@ export function Toolbar({
             className={`z-50 min-w-44 rounded-2xl bg-popover p-1 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-hidden ${fade}`}
           >
             <DropdownMenu.Item
-              className="flex min-h-9 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm outline-none select-none focus-visible:!shadow-[0_0_0_3px_var(--foreground)] pointer-coarse:min-h-11 pointer-fine:data-highlighted:bg-muted pointer-fine:data-highlighted:text-foreground"
+              className={menuItem}
               onSelect={selectNewAnalysis}
             >
               <RotateCcw className="size-[18px]" />
               {t("toolbar.newAnalysis")}
             </DropdownMenu.Item>
+            <DropdownMenu.Separator className="mx-3 my-1 h-px bg-border" />
+            <DropdownMenu.RadioGroup
+              value={locale}
+              onValueChange={(next) => setLocale(next as Locale)}
+              aria-labelledby={languageLabelId}
+            >
+              <DropdownMenu.Label
+                id={languageLabelId}
+                className="flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground"
+              >
+                <Languages className="size-[18px]" />
+                {t("language.label")}
+              </DropdownMenu.Label>
+              {SUPPORTED_LOCALES.map((code) => (
+                <DropdownMenu.RadioItem
+                  key={code}
+                  value={code}
+                  lang={code}
+                  disabled={isSwitchingLocale}
+                  className={menuItem}
+                >
+                  <span className="flex size-[18px] items-center justify-center">
+                    <DropdownMenu.ItemIndicator>
+                      <Check className="size-4" />
+                    </DropdownMenu.ItemIndicator>
+                  </span>
+                  {t(`language.${code}`)}
+                </DropdownMenu.RadioItem>
+              ))}
+            </DropdownMenu.RadioGroup>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>

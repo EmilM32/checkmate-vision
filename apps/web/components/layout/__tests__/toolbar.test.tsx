@@ -57,8 +57,9 @@ vi.mock("@/hooks/use-i18n", () => ({
         "common.reveal": "Reveal",
         "common.new": "New",
         "language.label": "Language",
-        "language.pl": "PL",
-        "language.en": "EN",
+        "language.pl": "Polski",
+        "language.en": "English",
+        "toolbar.more": "More options",
         "heatmap.modeNetShort": "NET",
         "heatmap.modeSplitShort": "SPLIT",
         "heatmap.modeToggle": "Switch heatmap mode",
@@ -117,6 +118,25 @@ describe("Toolbar", () => {
       type: "UI_SET_HEATMAP_MODE",
       payload: "split",
     })
+  })
+
+  it("switches the language from the More options menu", () => {
+    renderToolbar()
+    fireEvent.keyDown(screen.getByRole("button", { name: "More options" }), {
+      key: "Enter",
+    })
+
+    expect(screen.getByRole("group", { name: "Language" })).toBeTruthy()
+    const current = screen.getByRole("menuitemradio", { name: "English" })
+    expect(current.getAttribute("aria-checked")).toBe("true")
+    const other = screen.getByRole("menuitemradio", { name: "Polski" })
+    expect(other.getAttribute("aria-checked")).toBe("false")
+    expect(other.getAttribute("lang")).toBe("pl")
+
+    fireEvent.click(other)
+
+    expect(setLocale).toHaveBeenCalledWith("pl")
+    expect(screen.queryByRole("menu")).toBeNull()
   })
 
   it("hides heatmap mode switch when heatmap overlay is disabled", () => {
