@@ -12,6 +12,7 @@ const LONG_PGN = [
   "36. Bf1 Rd2 37. Rd7 Rxd7 38. Bxc4 bxc4 39. Qxh8 Rd3 40. Qa8 c3 41. Qa4+ Ke1",
   "42. f4 f5 43. Kc1 Rd2 44. Qa7",
 ].join(" ")
+const LONG_PGN_PLIES = 87
 
 type Sample = {
   top: number
@@ -233,60 +234,67 @@ async function loadLongGame(page: Page) {
 async function expectHeldArrow(
   page: Page,
   interval: number,
-  minUpdates: number
+  minUpdates: number,
+  key: "ArrowRight" | "ArrowLeft" = "ArrowRight"
 ) {
-  await page.keyboard.press("Home")
-  const trace = await page.evaluate(async (gap: number) => {
-    const board = document.querySelector("[data-testid=board-position]")
-    if (!board) return null
-    const fens: string[] = []
-    const times: number[] = []
-    const started = performance.now()
-    const observer = new MutationObserver(() => {
-      const fen = board.getAttribute("data-fen")
-      if (!fen || fen === fens.at(-1)) return
-      fens.push(fen)
-      times.push(performance.now())
-    })
-    observer.observe(board, {
-      attributes: true,
-      attributeFilter: ["data-fen"],
-    })
-    for (let step = 0; step < 30; step++) {
-      document.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
-      )
-      await new Promise((resolve) => setTimeout(resolve, gap))
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250))
-    observer.disconnect()
-    let maxGap = 0
-    for (let index = 1; index < times.length; index++) {
-      maxGap = Math.max(maxGap, times[index]! - times[index - 1]!)
-    }
-    return {
-      updates: fens.length,
-      first: fens[0] ?? null,
-      firstDelay: times[0] === undefined ? null : times[0] - started,
-      maxGap,
-    }
-  }, interval)
+  const forward = key === "ArrowRight"
+  await page.keyboard.press(forward ? "Home" : "End")
+  const trace = await page.evaluate(
+    async ({ gap, key }) => {
+      const board = document.querySelector("[data-testid=board-position]")
+      if (!board) return null
+      const fens: string[] = []
+      const times: number[] = []
+      const started = performance.now()
+      const observer = new MutationObserver(() => {
+        const fen = board.getAttribute("data-fen")
+        if (!fen || fen === fens.at(-1)) return
+        fens.push(fen)
+        times.push(performance.now())
+      })
+      observer.observe(board, {
+        attributes: true,
+        attributeFilter: ["data-fen"],
+      })
+      for (let step = 0; step < 30; step++) {
+        document.dispatchEvent(
+          new KeyboardEvent("keydown", { key, bubbles: true })
+        )
+        await new Promise((resolve) => setTimeout(resolve, gap))
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250))
+      observer.disconnect()
+      let maxGap = 0
+      for (let index = 1; index < times.length; index++) {
+        maxGap = Math.max(maxGap, times[index]! - times[index - 1]!)
+      }
+      return {
+        updates: fens.length,
+        first: fens[0] ?? null,
+        firstDelay: times[0] === undefined ? null : times[0] - started,
+        maxGap,
+      }
+    },
+    { gap: interval, key }
+  )
 
-  const detail = JSON.stringify({ interval, trace })
+  const firstPly = forward ? 1 : LONG_PGN_PLIES - 1
+  const lastPly = forward ? 30 : LONG_PGN_PLIES - 30
+  const detail = JSON.stringify({ key, interval, trace })
   expect(trace, detail).not.toBeNull()
-  expect(trace!.first, detail).toBe(fenAfterPlies(LONG_PGN, 1))
+  expect(trace!.first, detail).toBe(fenAfterPlies(LONG_PGN, firstPly))
   expect(trace!.firstDelay ?? 999, detail).toBeLessThan(200)
   expect(trace!.updates, detail).toBeGreaterThanOrEqual(minUpdates)
   expect(trace!.maxGap, detail).toBeLessThanOrEqual(250)
 
-  const expected = fenAfterPlies(LONG_PGN, 30)
+  const expected = fenAfterPlies(LONG_PGN, lastPly)
   await expect(page.locator("[data-testid=board-position]")).toHaveAttribute(
     "data-fen",
     expected
   )
   await expect(
     page.locator("[data-testid=move-list]:visible").first()
-  ).toHaveAttribute("data-ply", "30")
+  ).toHaveAttribute("data-ply", String(lastPly))
   await expect(
     page.locator("[data-testid=engine-position]:visible").first()
   ).toHaveAttribute("data-fen", expected)
@@ -358,6 +366,14 @@ test.describe("reduced motion layout", () => {
     await loadLongGame(page)
     await expectHeldArrow(page, 33, 10)
     await expectHeldArrow(page, 16, 5)
+  })
+
+  test("keeps the board with the move list while the arrow repeats back", async ({
+    page,
+  }) => {
+    await loadLongGame(page)
+    await expectHeldArrow(page, 33, 10, "ArrowLeft")
+    await expectHeldArrow(page, 16, 5, "ArrowLeft")
   })
 
   test.describe("390px", () => {
