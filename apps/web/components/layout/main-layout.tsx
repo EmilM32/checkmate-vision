@@ -16,6 +16,7 @@ import { EvalBar } from "@/components/analysis/eval-bar"
 import { EvalChart } from "@/components/analysis/eval-chart"
 import { PlayerBar } from "@/components/board/player-bar"
 import { AnalysisPanel } from "@/components/layout/analysis-panel"
+import { PageHeader } from "@/components/layout/page-header"
 import { BoardPanel } from "@/components/layout/board-panel"
 import { GamePanel } from "@/components/layout/game-panel"
 import { Toolbar } from "@/components/layout/toolbar"
@@ -109,6 +110,7 @@ export function MainLayout() {
           : "min-h-svh p-2 md:p-4 lg:h-svh lg:overflow-hidden lg:p-5"
       }
     >
+      <PageHeader />
       {sessionDiscarded ? (
         <p
           role="status"

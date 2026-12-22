@@ -113,6 +113,15 @@ Expected length, "undefined"`. The pulse had no starting radius, so the
 
 ### Changed
 
+- Analysis and Practice replace the Guess button. Practice hides the
+  evaluation, arrows and lines until Reveal, which then reads Hide. Analyze
+  game is the filled primary action: with nothing loaded it stays disabled
+  and says to load a game first; while it runs it shows the count, a stop
+  control and the progress bar; after it finishes it reads Analyze again.
+  Stopping leaves the cancelled note, and a failure still shows the engine
+  error. Completing the run is announced once, not on every position. On a
+  narrow screen the title, theme, language and mode switch share one row,
+  at most 56px tall, above the board and the start card.
 - Move navigation sits centered under the board. Each of the four controls is
   44×44px, with the mouse and with touch. From the large breakpoint the
   toolbar is a separate row on the right, under the board: Heatmap, Arrows,

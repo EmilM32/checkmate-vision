@@ -126,7 +126,9 @@ export function useGameAnalysis() {
         })
       })
       .catch((error: unknown) => {
-        if (abortRef.current !== controller || controller.signal.aborted) {
+        if (abortRef.current !== controller) return
+        if (controller.signal.aborted) {
+          dispatch({ type: "ENGINE_BATCH_CANCELLED" })
           return
         }
         console.error("Game analysis failed:", error)

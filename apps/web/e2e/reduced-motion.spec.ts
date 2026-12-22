@@ -370,9 +370,10 @@ test.describe("reduced motion layout", () => {
       )
       expect(reduced).toBe(true)
 
+      // The page header (44px) sits above the shell, inside the 8px padding.
       const stats = expectStill(await shellSamples(page), {
-        minTop: 7,
-        maxTop: 9,
+        minTop: 51,
+        maxTop: 53,
       })
       console.log(`shell 390 ${JSON.stringify(stats)}`)
     })

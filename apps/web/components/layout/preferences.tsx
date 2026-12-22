@@ -12,18 +12,22 @@ import { useTheme } from "next-themes"
 import { useI18n } from "@/hooks/use-i18n"
 
 /** Theme and language switches. */
-export function Preferences() {
+export function Preferences({ compact = false }: { compact?: boolean }) {
   const { locale, setLocale, isSwitchingLocale, t } = useI18n()
   const { resolvedTheme, setTheme } = useTheme()
 
   return (
-    <div className="flex items-center gap-0.5">
+    <div className="flex shrink-0 items-center gap-0.5">
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
             variant="ghost"
             size="icon"
-            className="size-7"
+            className={
+              compact
+                ? "h-11 w-8 focus-visible:ring-foreground/80"
+                : "size-7"
+            }
             aria-label={t("theme.toggle")}
             onClick={() =>
               setTheme(resolvedTheme === "dark" ? "light" : "dark")
@@ -47,7 +51,11 @@ export function Preferences() {
             key={code}
             variant={locale === code ? "secondary" : "ghost"}
             size="sm"
-            className="h-7 px-2 text-xs"
+            className={
+              compact
+                ? "h-11 px-1.5 text-xs focus-visible:ring-foreground/80"
+                : "h-7 px-2 text-xs"
+            }
             onClick={() => setLocale(code)}
             disabled={isSwitchingLocale}
             aria-pressed={locale === code}

@@ -1,15 +1,10 @@
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { DEFAULT_POSITION } from "chess.js"
 import { ChevronDown, ChevronUp, Cpu, Eye, EyeOff, Play } from "lucide-react"
 
 import { Button } from "@workspace/ui/components/button"
 import { Card, CardContent, CardHeader } from "@workspace/ui/components/card"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@workspace/ui/components/tooltip"
 
 import { FENInput } from "@/components/inputs/fen-input"
 import { PGNInput } from "@/components/inputs/pgn-input"
@@ -20,6 +15,7 @@ import { PVLines } from "@/components/analysis/pv-lines"
 import { useEngine } from "@/hooks/use-engine"
 import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
+import { ModeSwitch } from "@/components/layout/mode-switch"
 import { Preferences } from "@/components/layout/preferences"
 import { StartCard } from "@/components/layout/start-card"
 import { useUI } from "@/hooks/use-ui"
@@ -32,6 +28,7 @@ export function AnalysisPanel() {
     revealAnalysis,
     concealAnalysis,
     requestBatchAnalysis,
+    cancelBatchAnalysis,
   } = useEngine()
   const { state: uiState, dispatch } = useUI()
   // A custom FEN with no moves keeps the import section. Empty start uses the
@@ -44,15 +41,12 @@ export function AnalysisPanel() {
   }
   const showImportInputs = importToggled ?? state.history.length === 0
 
-  const isRevealAvailable = uiState.guessMode && !engineState.guessRevealed
   const batch = engineState.batch
-  const canAnalyze = useMemo(
-    () => state.history.length > 0 && batch.status !== "running",
-    [state.history.length, batch.status]
-  )
+  const noGame = state.history.length === 0
+  const running = batch.status === "running"
 
   function handleAnalyzeBatch() {
-    if (state.history.length === 0) return
+    if (noGame || running) return
 
     const queue = [
       { moveIndex: 0, fen: state.initialFen, fenBefore: state.initialFen },
@@ -68,6 +62,14 @@ export function AnalysisPanel() {
   }
   const progressPercent =
     batch.total > 0 ? Math.round((batch.completed / batch.total) * 100) : 0
+  const analyzeLabel = running
+    ? t("analysis.batchRunning", {
+        completed: batch.completed,
+        total: batch.total,
+      })
+    : batch.status === "done"
+      ? t("analysis.analyzeAgain")
+      : t("inputs.analyzeGame")
 
   return (
     <Card className="flex h-full min-h-0 flex-col overflow-hidden">
@@ -76,92 +78,115 @@ export function AnalysisPanel() {
           <StartCard />
         </div>
       ) : null}
-      <CardHeader className="space-y-2 border-b border-border/50 max-lg:order-2">
-        <div className="flex h-7 items-center justify-between gap-2">
+      <CardHeader className="space-y-2 border-b border-border/50">
+        <div className="hidden h-7 items-center justify-between gap-2 lg:flex">
           <h1 className="font-heading text-base font-semibold tracking-tight text-foreground">
             CheckMate Vision
           </h1>
           <Preferences />
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant={uiState.engineEnabled ? "secondary" : "ghost"}
-                size="sm"
-                className="h-7 gap-1.5 text-xs"
-                onClick={() => dispatch({ type: "UI_TOGGLE_ENGINE" })}
-              >
-                <Cpu className="size-3.5" />
-                {t("toolbar.engine")}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">
-              {uiState.engineEnabled
-                ? t("analysis.engineRunningTip")
-                : t("analysis.engineStartTip")}
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant={uiState.guessMode ? "secondary" : "ghost"}
-                size="sm"
-                className="h-7 gap-1.5 text-xs"
-                onClick={() => {
-                  concealAnalysis()
-                  dispatch({ type: "UI_TOGGLE_GUESS_MODE" })
-                }}
-              >
+        <ModeSwitch className="hidden w-full lg:grid" />
+        <div className="flex h-8 items-center justify-between gap-2 touch-or-narrow:h-11">
+          <Button
+            type="button"
+            variant={uiState.engineEnabled ? "secondary" : "ghost"}
+            size="sm"
+            className="h-8 gap-1.5 px-2.5 focus-visible:ring-foreground/80 touch-or-narrow:h-11 touch-or-narrow:min-w-11"
+            aria-pressed={uiState.engineEnabled}
+            onClick={() => dispatch({ type: "UI_TOGGLE_ENGINE" })}
+          >
+            <Cpu className="size-3.5" />
+            {t("toolbar.engine")}
+          </Button>
+          {uiState.guessMode ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 px-2.5 focus-visible:ring-foreground/80 touch-or-narrow:h-11 touch-or-narrow:min-w-11"
+              onClick={() =>
+                engineState.guessRevealed ? concealAnalysis() : revealAnalysis()
+              }
+            >
+              {engineState.guessRevealed ? (
                 <EyeOff className="size-3.5" />
-                {t("toolbar.guess")}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">
-              {uiState.guessMode
-                ? t("analysis.guessOnTip")
-                : t("analysis.guessOffTip")}
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant={engineState.guessRevealed ? "secondary" : "outline"}
-                size="sm"
-                className="h-7 gap-1.5 text-xs"
-                disabled={!isRevealAvailable}
-                onClick={revealAnalysis}
-              >
+              ) : (
                 <Eye className="size-3.5" />
-                {t("common.reveal")}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">
-              {t("analysis.revealTip")}
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
+              )}
+              {engineState.guessRevealed
+                ? t("analysis.hide")
+                : t("common.reveal")}
+            </Button>
+          ) : null}
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {uiState.guessMode
+            ? t("analysis.modePracticeDesc")
+            : t("analysis.modeAnalysisDesc")}
+        </p>
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant={batch.status === "done" ? "outline" : "default"}
+              className="h-10 min-w-0 flex-1 focus-visible:ring-foreground/80 touch-or-narrow:h-11"
+              disabled={noGame}
+              aria-disabled={running || undefined}
+              onClick={handleAnalyzeBatch}
+            >
+              <Play className="size-4" />
+              <span className="tabular-nums">{analyzeLabel}</span>
+            </Button>
+            {running ? (
               <Button
-                variant="secondary"
-                size="sm"
-                className="h-7 basis-full gap-1.5 text-xs"
-                disabled={!canAnalyze}
-                onClick={handleAnalyzeBatch}
+                type="button"
+                variant="ghost"
+                className="h-10 shrink-0 px-3 focus-visible:ring-foreground/80 touch-or-narrow:h-11 touch-or-narrow:min-w-11"
+                onClick={cancelBatchAnalysis}
               >
-                <Play className="size-3.5" />
-                {t("inputs.analyzeGame")}
+                {t("analysis.cancelBatch")}
               </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">
-              {state.history.length > 0
-                ? t("analysisLegend.analyzeGameDesc")
-                : t("inputs.firstLoadPgn")}
-            </TooltipContent>
-          </Tooltip>
+            ) : null}
+          </div>
+          {noGame ? (
+            <p className="text-xs text-muted-foreground">
+              {t("analysis.loadGameFirst")}
+            </p>
+          ) : null}
+          {running ? (
+            <div
+              className="h-1.5 w-full overflow-hidden rounded bg-muted"
+              aria-hidden="true"
+            >
+              <div
+                className="h-full bg-primary transition-[width] duration-200 ease-out"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+          ) : null}
+          <span
+            role="status"
+            className={
+              batch.status === "done"
+                ? "block text-sm text-muted-foreground"
+                : "sr-only"
+            }
+          >
+            {batch.status === "done" ? t("analysis.batchDone") : ""}
+          </span>
+          {batch.status === "cancelled" ? (
+            <p className="text-sm text-muted-foreground">
+              {t("analysis.batchCancelled")}
+            </p>
+          ) : null}
+          {batch.status === "error" ? (
+            <p className="text-sm text-destructive">
+              {t(batch.lastError ?? "analysis.batchError")}
+            </p>
+          ) : null}
         </div>
       </CardHeader>
-      <CardContent className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden p-0 max-lg:order-3">
+      <CardContent className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden p-0">
         <div
           className="border-b border-border/50 px-4 py-3"
           data-testid="engine-position"
@@ -175,39 +200,7 @@ export function AnalysisPanel() {
           </div>
         ) : null}
 
-        {/* Game analysis progress (hidden until one is started) and the
-            summary of a fully analysed game. */}
         <div className="space-y-2 border-b border-border/50 px-4 py-2 empty:hidden">
-          {batch.status !== "idle" ? (
-            <div>
-              <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
-                <span>
-                  {batch.status === "running"
-                    ? t("analysis.batchRunning", {
-                        completed: batch.completed,
-                        total: batch.total,
-                      })
-                    : batch.status === "done"
-                      ? t("analysis.batchDone")
-                      : batch.status === "cancelled"
-                        ? t("analysis.batchCancelled")
-                        : t("analysis.batchError")}
-                </span>
-                <span>{progressPercent}%</span>
-              </div>
-              <div className="mt-1 h-1.5 w-full overflow-hidden rounded bg-muted">
-                <div
-                  className="h-full bg-primary transition-[width] duration-200 ease-out"
-                  style={{ width: `${progressPercent}%` }}
-                />
-              </div>
-              {batch.lastError ? (
-                <p className="mt-1 text-sm text-destructive">
-                  {t(batch.lastError)}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
           <GameSummary />
           <MoveCard />
         </div>
