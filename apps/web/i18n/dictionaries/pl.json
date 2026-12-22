@@ -215,6 +215,12 @@
     "next": "Następny ruch",
     "last": "Ostatni ruch"
   },
+  "moveInput": {
+    "label": "Wpisz ruch",
+    "placeholder": "np. Nf3, e4, O-O",
+    "illegal": "Nie można zagrać {{move}} w tej pozycji",
+    "promotion": "Dopisz figurę promocji, np. {{move}}=H"
+  },
   "help": {
     "open": "Pomoc: narzędzia i heatmapa"
   },

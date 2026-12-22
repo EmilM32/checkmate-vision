@@ -677,6 +677,109 @@ test.describe("game import and moves", () => {
   })
 })
 
+test.describe("typed moves", () => {
+  // Only the keyboard: Tab to the field, then a move and Enter.
+  async function focusMoveField(page: Page) {
+    const field = page.locator("input:focus")
+    for (let stop = 0; stop < 20; stop++) {
+      await page.keyboard.press("Tab")
+      if (
+        (await field.count()) === 1 &&
+        (await page.getByLabel("Wpisz ruch").and(field).count()) === 1
+      ) {
+        return page.getByLabel("Wpisz ruch").and(field)
+      }
+    }
+    throw new Error("Tab does not reach the move field")
+  }
+
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ] as const) {
+    test(`plays a game to mate from the keyboard at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height })
+      await page.goto("/")
+      await expect(page.locator("[data-piece]")).toHaveCount(32)
+      const field = await focusMoveField(page)
+      expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+
+      const board = page.locator("[data-testid=board-position]")
+      // Hetman is the queen in Polish notation.
+      for (const move of ["f3", "e5", "g4", "Hh4"]) {
+        const before = await board.getAttribute("data-fen")
+        await page.keyboard.type(move)
+        await page.keyboard.press("Enter")
+        await expect(board).not.toHaveAttribute("data-fen", before!)
+        await expect(field).toHaveValue("")
+        await expect(field).toBeFocused()
+      }
+      await expect(board).toHaveAttribute(
+        "data-fen",
+        /^rnb1kbnr\/pppp1ppp\/8\/4p3\/6Pq\/5P2\/PPPPP2P\/RNBQKBNR w /
+      )
+    })
+  }
+
+  test("promotes from the keyboard", async ({ page }) => {
+    await page.goto("/")
+    await expect(page.locator("[data-piece]")).toHaveCount(32)
+    const field = await focusMoveField(page)
+    const moves = "h4 g5 hxg5 h6 gxh6 a6 h7 a5".split(" ")
+    for (const move of moves) {
+      await page.keyboard.type(move)
+      await page.keyboard.press("Enter")
+      await expect(field).toHaveValue("")
+    }
+
+    await page.keyboard.type("hxg8")
+    await page.keyboard.press("Enter")
+    await expect(
+      page.getByText("Dopisz figurę promocji, np. hxg8=H")
+    ).toBeVisible()
+    await page.keyboard.type("=H")
+    await page.keyboard.press("Enter")
+    await expect(
+      page.locator('[data-square="g8"] [data-piece="wQ"]')
+    ).toBeVisible()
+  })
+
+  test("keeps a wrong move and the caret keys in the field", async ({
+    page,
+  }) => {
+    await page.goto("/")
+    await page
+      .locator('textarea[placeholder="Wklej PGN..."]:visible')
+      .fill("1. e4 e5 2. Nf3 Nc6")
+    await page.getByRole("button", { name: "Wczytaj PGN" }).click()
+    const board = page.locator("[data-testid=board-position]")
+    await expect(board).toHaveAttribute("data-fen", /2n5.* w /)
+    const fen = await board.getAttribute("data-fen")
+
+    const field = page.getByLabel("Wpisz ruch").filter({ visible: true })
+    await field.fill("Hh8")
+    await field.press("Enter")
+    const message = page
+      .getByText("Nie można zagrać Hh8 w tej pozycji")
+      .filter({ visible: true })
+    await expect(message).toHaveAttribute("aria-live", "polite")
+    await expect(field).toHaveValue("Hh8")
+
+    // The caret moves, the game does not.
+    await field.press("Home")
+    await field.press("ArrowRight")
+    await page.keyboard.type("1")
+    await field.press("End")
+    await field.press("ArrowLeft")
+    await page.keyboard.type("2")
+    await expect(field).toHaveValue("H1h28")
+    await expect(message).toHaveCount(0)
+    await expect(board).toHaveAttribute("data-fen", fen!)
+  })
+})
+
 test.describe("mobile layout", () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
