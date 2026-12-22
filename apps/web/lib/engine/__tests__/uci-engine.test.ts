@@ -9,6 +9,7 @@ import {
 
 const OPTIONS = { hashMb: 16, multiPv: 2, startTimeoutMs: 1_000 }
 const LIMITS = { depth: 18, movetimeMs: 1_500 }
+const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 const AFTER_E4 = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
 const BLACK_MATED =
   "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4"
@@ -230,6 +231,35 @@ describe("UciEngine", () => {
       depth: 14,
       scores: { 1: { type: "cp", value: 25 } },
     })
+  })
+
+  it("swaps the waiting search while a new worker starts", async () => {
+    const workers: FakeStockfish[] = []
+    const started = UciEngine.start(() => {
+      const worker = new FakeStockfish()
+      workers.push(worker)
+      return worker
+    }, OPTIONS)
+    workers[0]!.completeHandshake()
+    const engine = await started
+    workers[0]!.crash("RuntimeError: unreachable")
+
+    const dropped = engine.search(START, LIMITS)
+    await expect(engine.search(AFTER_E4, LIMITS)).rejects.toThrow(
+      "one search at a time"
+    )
+    engine.stop()
+    await expect(dropped).resolves.toMatchObject({ lines: [], depth: 0 })
+    const next = engine.search(AFTER_E4, LIMITS)
+
+    expect(workers).toHaveLength(2)
+    expect(workers[1]!.terminated).toBe(false)
+    workers[1]!.completeHandshake()
+    expect(workers[1]!.commands).not.toContain(`position fen ${START}`)
+    expect(workers[1]!.lastPosition).toBe(AFTER_E4)
+    workers[1]!.emit("info depth 14 multipv 1 score cp -25 pv e7e5")
+    workers[1]!.emit("bestmove e7e5")
+    await expect(next).resolves.toMatchObject({ depth: 14 })
   })
 
   it("does not search after it was terminated", async () => {

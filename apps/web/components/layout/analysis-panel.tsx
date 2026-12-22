@@ -16,8 +16,8 @@ import { useEngine } from "@/hooks/use-engine"
 import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
 import { ModeSwitch } from "@/components/layout/mode-switch"
-import { Preferences } from "@/components/layout/preferences"
 import { StartCard } from "@/components/layout/start-card"
+import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { useUI } from "@/hooks/use-ui"
 
 export function AnalysisPanel() {
@@ -83,7 +83,7 @@ export function AnalysisPanel() {
           <h1 className="font-heading text-base font-semibold tracking-tight text-foreground">
             CheckMate Vision
           </h1>
-          <Preferences />
+          <ThemeToggle />
         </div>
         <ModeSwitch className="hidden w-full lg:grid" />
         <div className="flex h-8 items-center justify-between gap-2 touch-or-narrow:h-11">

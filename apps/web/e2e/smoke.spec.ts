@@ -466,6 +466,34 @@ test.describe("engine analysis", () => {
     await expect(page.getByTestId("eval-label")).toBeVisible()
   })
 
+  test("moves the focus to the engine panel after a retry from the keyboard", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000)
+    const score = page.locator("[data-testid=pv-score]:visible").first()
+    await expect(score).toBeVisible({ timeout: 30_000 })
+    const stockfish = page
+      .workers()
+      .find((worker) => worker.url().includes("stockfish"))
+    await stockfish!.evaluate(() => {
+      setTimeout(() => {
+        throw new Error("wasm crash")
+      }, 0)
+    })
+
+    const retry = page.locator("button:visible", {
+      hasText: "Spróbuj ponownie",
+    })
+    await retry.focus()
+    await page.keyboard.press("Enter")
+
+    await expect(retry).toHaveCount(0, { timeout: 30_000 })
+    await expect(
+      page.getByRole("group", { name: "Linie silnika" })
+    ).toBeFocused()
+    await expect(score).toBeVisible({ timeout: 30_000 })
+  })
+
   test("does not keep the previous evaluation after the position changes", async ({
     page,
   }) => {
@@ -674,6 +702,113 @@ test.describe("game import and moves", () => {
     await expect(
       page.locator("ol:visible button", { hasText: "e8=N+" }).first()
     ).toBeVisible()
+  })
+})
+
+test.describe("evaluation bar without a new score", () => {
+  test("holds the fill for 300 ms while the panel says it is calculating", async ({
+    page,
+  }) => {
+    // Scores the first position and stays silent on the next one.
+    await page.addInitScript(() => {
+      class SilentStockfish {
+        onmessage: ((event: { data: string }) => void) | null = null
+        onerror = null
+        searches = 0
+        terminate() {}
+        postMessage(command: string) {
+          const say = (data: string) =>
+            setTimeout(() => this.onmessage?.({ data }), 0)
+          if (command === "uci") say("uciok")
+          if (command === "isready") say("readyok")
+          if (command.startsWith("go") && this.searches++ === 0) {
+            say("info depth 20 multipv 1 score cp 900 nodes 1 nps 1 pv d1d2")
+            say("bestmove d1d2")
+          }
+        }
+      }
+      Object.assign(window, { Worker: SilentStockfish })
+    })
+    await page.goto("/")
+    await openImportInputs(page)
+    await setFen(page, "4k3/8/8/8/8/8/8/3QK3 w - - 0 1")
+    await page.getByRole("button", { name: "Silnik", exact: true }).click()
+    const bar = page.locator("[data-eval-pct]")
+    await expect(page.getByTestId("eval-label")).toHaveText("9.0")
+    const held = await bar.getAttribute("data-eval-pct")
+    expect(Number(held)).toBeGreaterThan(90)
+
+    // Observed in the page, so a slow machine cannot shorten the time.
+    await page.evaluate(() => {
+      const log: { fen: string; pct: string; at: number }[] = []
+      new MutationObserver(() => {
+        const fen = document
+          .querySelector("[data-testid=board-position]")!
+          .getAttribute("data-fen")!
+        const pct = document
+          .querySelector("[data-eval-pct]")!
+          .getAttribute("data-eval-pct")!
+        const last = log.at(-1)
+        if (last?.fen !== fen || last.pct !== pct) {
+          log.push({ fen, pct, at: performance.now() })
+        }
+      }).observe(document.body, {
+        attributes: true,
+        attributeFilter: ["data-fen", "data-eval-pct"],
+        subtree: true,
+      })
+      Object.assign(window, { evalLog: log })
+    })
+    await setFen(page, "4k3/8/8/8/8/8/3Q4/4K3 b - - 1 1")
+
+    await expect(
+      page.getByTestId("engine-position").filter({ visible: true })
+    ).toContainText("Liczę ocenę…")
+    await expect(bar).toHaveAttribute("data-eval-pct", "50.0")
+    const log = await page.evaluate(
+      () =>
+        (window as unknown as { evalLog: { pct: string; at: number }[] })
+          .evalLog
+    )
+    expect(log.map((entry) => entry.pct)).toEqual([held, "50.0"])
+    // Timers and the clock are rounded, so allow a few milliseconds.
+    expect(log[1]!.at - log[0]!.at).toBeGreaterThan(290)
+  })
+})
+
+test.describe("language", () => {
+  test("switches from the menu by keyboard and keeps the game", async ({
+    page,
+  }) => {
+    await page.goto("/")
+    await openImportInputs(page)
+    await setFen(page, "4k3/8/8/8/8/8/8/3QK3 w - - 0 1")
+    await page
+      .getByRole("button", { name: "Więcej opcji" })
+      .filter({ visible: true })
+      .focus()
+    await page.keyboard.press("Enter")
+    await expect(
+      page.getByRole("menuitemradio", { name: "Polski" })
+    ).toHaveAttribute("aria-checked", "true")
+    await page.keyboard.press("End")
+    await expect(
+      page.getByRole("menuitemradio", { name: "English" })
+    ).toBeFocused()
+    await page.keyboard.press("Enter")
+
+    const more = page
+      .getByRole("button", { name: "More options" })
+      .filter({ visible: true })
+    await expect(more).toBeFocused()
+    await expect(page.locator("html")).toHaveAttribute("lang", "en")
+    await expect(page.getByTestId("board-position")).toHaveAttribute(
+      "data-fen",
+      "4k3/8/8/8/8/8/8/3QK3 w - - 0 1"
+    )
+
+    await page.reload()
+    await expect(more).toBeVisible()
   })
 })
 

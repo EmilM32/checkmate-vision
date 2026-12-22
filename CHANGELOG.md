@@ -20,6 +20,12 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ### Fixed
 
+- After an engine crash, stepping quickly through a game loads the engine once.
+  Each step used to throw away the engine that was starting and load another.
+- A move is rated only from scores of its own positions. A move played while the
+  engine was starting could be compared with the score of an older position.
+- "Try again" leaves the keyboard focus on the engine panel once the engine is
+  back, instead of at the top of the page.
 - A move made right after a step, or right after a new game, is played from the
   position on the board. It could be refused, or reported as played and lost.
 - A game that ends in a threefold repetition says so above the engine lines,
@@ -148,7 +154,7 @@ Expected length, "undefined"`. The pulse had no starting radius, so the
   control and the progress bar; after it finishes it reads Analyze again.
   Stopping leaves the cancelled note, and a failure still shows the engine
   error. Completing the run is announced once, not on every position. On a
-  narrow screen the title, theme, language and mode switch share one row,
+  narrow screen the title, theme and mode switch share one row,
   at most 56px tall, above the board and the start card.
 - Move navigation sits centered under the board. Each of the four controls is
   44×44px, with the mouse and with touch. From the large breakpoint the
@@ -283,8 +289,8 @@ Expected length, "undefined"`. The pulse had no starting radius, so the
   help is in a "?" popover in the toolbar. The control counts of the square picked with
   Alt + right-click are shown over the board.
 - Toolbar icons have tooltips, accessible names and pressed states; the heatmap mode
-  reads "Netto/Osobno" ("Net/Split"). Theme and language switches sit in the analysis
-  panel header; the theme no longer needs the hidden D shortcut.
+  reads "Netto/Osobno" ("Net/Split"). The theme switch sits in the analysis
+  panel header and the language in the "…" menu under the board; the theme no longer needs the hidden D shortcut.
 - Moves are classified by the loss of win chance (Lichess' model) instead of raw
   centipawns, so the same loss weighs less in a decided position; thresholds 2 / 5 / 10 /
   20 points for best, good, inaccuracy and mistake. The opening leniency is gone.
