@@ -164,7 +164,7 @@ function VariationLine({
               ref={isActive ? activeRef : undefined}
               onClick={() => onSelect(index)}
               aria-current={isActive ? "step" : undefined}
-              className={`min-h-6 cursor-pointer rounded px-1 pointer-coarse:min-h-11 ${
+              className={`min-h-6 cursor-pointer rounded px-1 pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${
                 isActive
                   ? "bg-accent text-accent-foreground"
                   : "text-foreground/80 hover:bg-muted"

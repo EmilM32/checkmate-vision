@@ -6,12 +6,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@workspace/ui/components/tooltip"
+import { cn } from "@workspace/ui/lib/utils"
 import { Moon, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
 
 import { useI18n } from "@/hooks/use-i18n"
 
-export function ThemeToggle({ compact = false }: { compact?: boolean }) {
+export function ThemeToggle({ className }: { className?: string }) {
   const { t } = useI18n()
   const { resolvedTheme, setTheme } = useTheme()
 
@@ -21,11 +22,10 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
         <Button
           variant="ghost"
           size="icon"
-          className={
-            compact
-              ? "size-11 shrink-0 focus-visible:ring-foreground/80"
-              : "size-7 shrink-0"
-          }
+          className={cn(
+            "size-7 shrink-0 focus-visible:ring-foreground/80 touch-or-narrow:size-11",
+            className
+          )}
           aria-label={t("theme.toggle")}
           onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
         >

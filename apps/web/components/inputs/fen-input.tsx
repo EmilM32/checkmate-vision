@@ -55,7 +55,7 @@ export function FENInput() {
         id={fieldId}
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        className="font-mono"
+        className="font-mono touch-or-narrow:h-11"
         aria-invalid={errorKey ? true : undefined}
         aria-describedby={errorKey ? errorId : undefined}
       />

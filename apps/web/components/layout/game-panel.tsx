@@ -27,9 +27,8 @@ export function GamePanel() {
     // sit at the same height, centred above their dividers.
     <Card className="flex h-full min-h-0 flex-col overflow-hidden">
       <CardHeader className="border-b border-border/50">
-        {/* h-7: the height of the analysis panel's title row (its theme
-            and language buttons). */}
-        <div className="flex h-7 items-center">
+        {/* The height of the analysis panel's title row (its theme button). */}
+        <div className="flex h-7 items-center touch-or-narrow:h-11">
           <CardTitle>{t("common.game")}</CardTitle>
         </div>
       </CardHeader>

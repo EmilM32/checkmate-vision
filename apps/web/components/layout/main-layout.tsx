@@ -43,7 +43,8 @@ function useDiscardedSession() {
   )
 }
 
-type MobileTab = "analysis" | "moves" | "chart"
+const MOBILE_TABS = ["analysis", "moves", "chart"] as const
+type MobileTab = (typeof MOBILE_TABS)[number]
 
 function MobileTabContent({ activeTab }: { activeTab: MobileTab }) {
   const { t } = useI18n()
@@ -121,7 +122,6 @@ export function MainLayout() {
       ) : null}
       <div
         data-testid="layout-shell"
-        data-reduced-motion-flat=""
         className={
           sessionDiscarded
             ? "flex min-h-0 w-full flex-1 flex-col gap-3 lg:flex-row lg:items-stretch lg:justify-center lg:gap-4"
@@ -225,7 +225,6 @@ export function MainLayout() {
                       <motion.div
                         key={mobileTab}
                         data-testid="mobile-tab-panel"
-                        data-reduced-motion-flat=""
                         initial={
                           reduceMotion ? { opacity: 0 } : { opacity: 0, y: 6 }
                         }
@@ -242,6 +241,11 @@ export function MainLayout() {
                       </motion.div>
                     </AnimatePresence>
                   </TabsContent>
+                  {/* Empty and hidden, so every tab controls a panel that
+                      exists. */}
+                  {MOBILE_TABS.filter((tab) => tab !== mobileTab).map((tab) => (
+                    <TabsContent key={tab} value={tab} />
+                  ))}
                 </Tabs>
               </div>
             </div>

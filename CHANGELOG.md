@@ -20,6 +20,9 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ### Fixed
 
+- On touch, the FEN field, "Import game", the theme button on a tablet and the moves
+  of a side line are at least 44px in both directions. Every phone tab points at a
+  panel that exists. With a mouse on a wide screen the page looks the same.
 - After an engine crash, stepping quickly through a game loads the engine once.
   Each step used to throw away the engine that was starting and load another.
 - A move is rated only from scores of its own positions. A move played while the

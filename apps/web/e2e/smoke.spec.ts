@@ -952,6 +952,104 @@ test.describe("code loaded on first use", () => {
   })
 })
 
+test.describe("touch targets", () => {
+  /** Visible controls smaller than 44 px, without the board itself. */
+  function smallTargets(page: Page) {
+    return page.evaluate(() =>
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          "button, input, textarea, a[href], [role=tab], [role=menuitemradio]"
+        ),
+      ]
+        .map((node) => ({ node, box: node.getBoundingClientRect() }))
+        .filter(({ box }) => box.width > 0 && box.height > 0)
+        // Half a pixel of slack: boxes read mid-layout come out as 43.99994.
+        .filter(({ box }) => box.width < 43.5 || box.height < 43.5)
+        .map(
+          ({ node, box }) =>
+            `${node.getAttribute("aria-label") ?? node.textContent} ${box.width}x${box.height}`
+        )
+    )
+  }
+
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1194, height: 834 },
+    { width: 1366, height: 1024 },
+  ]) {
+    test.describe(`${viewport.width} px`, () => {
+      test.use({ viewport, hasTouch: true, isMobile: true })
+
+      test("are at least 44 px in both directions", async ({ page }) => {
+        const visible = (name: string) =>
+          page.getByRole("button", { name }).filter({ visible: true })
+        await page.goto("/")
+        await expect(page.locator("[data-piece]").first()).toBeVisible()
+        await visible("Ustaw pozycję z FEN").click()
+        await expect(
+          page.locator("input.font-mono").filter({ visible: true })
+        ).toBeVisible()
+        expect(await smallTargets(page)).toEqual([])
+
+        await page
+          .locator('textarea[placeholder="Wklej PGN..."]:visible')
+          .fill("1. e4 e5 2. Nf3 Nc6")
+        await visible("Wczytaj PGN").click()
+        await visible("Importuj partię").click()
+        await expect(
+          page.locator("input.font-mono").filter({ visible: true })
+        ).toBeVisible()
+        expect(await smallTargets(page)).toEqual([])
+
+        // A side line: its short moves are the narrowest buttons.
+        const field = page.getByLabel("Wpisz ruch").filter({ visible: true })
+        for (let step = 0; step < 4; step++) {
+          await visible("Poprzedni ruch").click()
+        }
+        await field.fill("d4")
+        await field.press("Enter")
+        const moves = page.getByRole("tab", { name: "Ruchy" })
+        if (await moves.isVisible()) await moves.click()
+        await expect(
+          page.getByTestId("variation").filter({ visible: true })
+        ).toBeVisible()
+        expect(await smallTargets(page)).toEqual([])
+      })
+    })
+  }
+
+  test("every phone tab controls an existing panel", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto("/")
+    for (const name of ["Ruchy", "Wykres", "Analiza"]) {
+      const tab = page.getByRole("tab", { name })
+      await tab.click()
+      await expect(tab).toHaveAttribute("data-state", "active")
+      const panels = await page.getByRole("tab").evaluateAll((tabs) =>
+        tabs.map((node) => {
+          const panel = document.getElementById(
+            node.getAttribute("aria-controls")!
+          )
+          return {
+            role: panel?.getAttribute("role"),
+            labelled: panel?.getAttribute("aria-labelledby") === node.id,
+            shown: panel?.checkVisibility(),
+            active: node.getAttribute("aria-selected") === "true",
+          }
+        })
+      )
+      expect(panels).toHaveLength(3)
+      for (const panel of panels) {
+        expect(panel).toMatchObject({
+          role: "tabpanel",
+          labelled: true,
+          shown: panel.active,
+        })
+      }
+    }
+  })
+})
+
 test.describe("threefold repetition", () => {
   const NOTICE = "Trzykrotne powtórzenie – remis"
   const MOVES = "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8"
