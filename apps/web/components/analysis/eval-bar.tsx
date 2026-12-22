@@ -14,7 +14,7 @@ import { evalToPercent, formatEval, isWhiteBetter } from "@/lib/engine/eval"
 const CALC_FILL_MS = 300
 
 const SHELL =
-  "relative flex w-7 shrink-0 flex-col overflow-hidden rounded-l-lg ring-1 ring-inset ring-foreground/30"
+  "relative mr-1 flex w-7 shrink-0 flex-col overflow-hidden rounded-l-lg ring-1 ring-inset ring-foreground/30 lg:mr-0"
 
 type Translate = (
   key: string,

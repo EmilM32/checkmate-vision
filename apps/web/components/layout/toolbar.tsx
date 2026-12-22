@@ -102,7 +102,7 @@ export function Toolbar({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-1 lg:flex-nowrap">
+    <div className="flex flex-wrap items-center justify-center gap-1 lg:flex-nowrap lg:justify-end">
       {TOOLBAR_ITEMS.map(({ key, icon: Icon }) => {
         const label = t(`toolbar.${key}`)
         const active = key !== "export" && isActive(key)

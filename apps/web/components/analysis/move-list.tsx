@@ -229,21 +229,32 @@ export function MoveList() {
     goToMove(variation.branchIndex)
   }, [variation, goToMove])
 
+  const openedRef = useRef(false)
   useEffect(() => {
+    const opening = !openedRef.current
+    openedRef.current = true
     const active = activeRef.current
     if (!active) return
     const behavior = reduceMotion ? "auto" : "smooth"
 
     // Below lg the page scrolls as well, and scrollIntoView would move it
-    // down to the list, taking the board out of view on every step.
+    // down to the list, taking the board out of view on every step. The list
+    // scrolls alone, within the part of it that is on the screen; the page
+    // follows only when the list opens on a move that still does not fit.
     const list = active.closest("[data-slot=scroll-area-viewport]")
     if (list && window.matchMedia("(width < 64rem)").matches) {
       const move = active.getBoundingClientRect()
       const box = list.getBoundingClientRect()
+      const bottom = Math.max(
+        Math.min(box.bottom, window.innerHeight),
+        box.top + move.height
+      )
       const top =
-        Math.min(0, move.top - box.top) || Math.max(0, move.bottom - box.bottom)
-      if (top !== 0) list.scrollBy({ top, behavior })
-      return
+        Math.min(0, move.top - box.top) || Math.max(0, move.bottom - bottom)
+      if (top !== 0) {
+        list.scrollBy({ top, behavior: opening ? "instant" : behavior })
+      }
+      if (!opening) return
     }
 
     active.scrollIntoView({ block: "nearest", behavior })
@@ -251,8 +262,11 @@ export function MoveList() {
 
   if (state.history.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center px-2 text-center text-sm text-muted-foreground">
-        <p className="xl:hidden">{t("analysis.noMovesYetAbove")}</p>
+      <div className="flex h-full items-start justify-center px-2 pt-4 text-center text-sm text-muted-foreground lg:items-center lg:pt-0">
+        <p className="lg:hidden">{t("analysis.noMovesYetTab")}</p>
+        <p className="hidden lg:block xl:hidden">
+          {t("analysis.noMovesYetAbove")}
+        </p>
         <p className="hidden xl:block">{t("analysis.noMovesYetSide")}</p>
       </div>
     )

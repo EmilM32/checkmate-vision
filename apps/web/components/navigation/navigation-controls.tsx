@@ -61,7 +61,7 @@ export function NavigationControls() {
   ]
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-2 lg:gap-1">
       {items.map(({ label, icon: Icon, disabled, onClick }) => (
         <Button
           key={label}

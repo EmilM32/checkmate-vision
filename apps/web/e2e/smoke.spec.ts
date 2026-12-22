@@ -678,41 +678,122 @@ test.describe("mobile layout", () => {
     expect(overflow).toBeLessThanOrEqual(0)
   })
 
+  for (const width of [360, 390]) {
+    test(`fits every tab on a ${width}px screen`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto("/")
+      await page
+        .locator('textarea[placeholder="Wklej PGN..."]:visible')
+        .fill("1. e4 e5 2. Nf3 Nc6")
+      await page.getByRole("button", { name: "Wczytaj PGN" }).click()
+
+      for (const name of ["Analiza", "Ruchy", "Wykres"]) {
+        const tab = page.getByRole("tab", { name })
+        await tab.click()
+        await expect(tab).toHaveAttribute("data-state", "active")
+        await page.evaluate(() => window.scrollTo(0, 0))
+        await expect(
+          page.locator("h1:visible", { hasText: "CheckMate Vision" })
+        ).toBeInViewport({ ratio: 1 })
+        expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+        // The moves have their own tab, and its name is not repeated there.
+        await expect(
+          page.locator("[data-testid=move-list]:visible")
+        ).toHaveCount(name === "Ruchy" ? 1 : 0)
+        await expect(
+          page.getByText("Ruchy", { exact: true }).filter({ visible: true })
+        ).toHaveCount(1)
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth
+        )
+        expect(overflow).toBeLessThanOrEqual(0)
+      }
+
+      // Navigation is centered, with the toolbar in the row below.
+      const first = (await page
+        .getByRole("button", { name: "Pierwszy ruch" })
+        .boundingBox())!
+      const last = (await page
+        .getByRole("button", { name: "Ostatni ruch" })
+        .boundingBox())!
+      const center = (first.x + last.x + last.width) / 2
+      expect(Math.abs(center - width / 2)).toBeLessThanOrEqual(1)
+      const flip = (await page
+        .getByRole("button", { name: "Obróć" })
+        .boundingBox())!
+      expect(flip.y).toBeGreaterThanOrEqual(first.y + first.height)
+    })
+  }
+
+  const TEN_MOVES =
+    "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. Nf3 Nf6 6. e4 e5 7. d4 d5 8. c4 c5 9. b4 b5 10. a4 a5"
+
+  test("opens the move list on the current move", async ({ page }) => {
+    await page.goto("/")
+    await page.getByRole("tab", { name: "Ruchy" }).click()
+    await expect(
+      page.getByText("Wklej PGN w zakładce „Analiza”").filter({ visible: true })
+    ).toBeInViewport({ ratio: 1 })
+    await page.getByRole("tab", { name: "Analiza" }).click()
+
+    await page
+      .locator('textarea[placeholder="Wklej PGN..."]:visible')
+      .fill(TEN_MOVES)
+    await page.getByRole("button", { name: "Wczytaj PGN" }).click()
+    const current = page.locator(
+      '[data-testid=move-list]:visible [aria-current="step"]'
+    )
+
+    // The last move, then one from the middle of the game.
+    await page.getByRole("tab", { name: "Ruchy" }).click()
+    await expect(current).toHaveText(/a5/)
+    await expect(current).toBeInViewport({ ratio: 1 })
+
+    await page.getByRole("tab", { name: "Analiza" }).click()
+    for (let step = 0; step < 6; step++) {
+      await page.getByRole("button", { name: "Poprzedni ruch" }).click()
+    }
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.getByRole("tab", { name: "Ruchy" }).click()
+    await expect(current).toHaveText(/d5/)
+    await expect(current).toBeInViewport({ ratio: 1 })
+  })
+
   for (const tab of ["Analiza", "Ruchy"]) {
     test(`keeps the board in view while stepping in "${tab}"`, async ({
       page,
     }) => {
-      const moves = "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. Nf3 Nf6"
       await page.goto("/")
       await page
         .locator('textarea[placeholder="Wklej PGN..."]:visible')
-        .fill(`${moves} 6. e4 e5 7. d4 d5 8. c4 c5 9. b4 b5 10. a4 a5`)
+        .fill(TEN_MOVES)
       await page.getByRole("button", { name: "Wczytaj PGN" }).click()
       await page.getByRole("tab", { name: tab }).click()
       await page.getByRole("button", { name: "Pierwszy ruch" }).click()
       await page.evaluate(() => window.scrollTo(0, 0))
 
-      const list = page.locator("[data-testid=move-list]:visible")
       const next = page.getByRole("button", { name: "Następny ruch" })
-      for (let ply = 1; ply <= 20; ply++) {
-        await next.click()
-        await expect(list).toHaveAttribute("data-ply", String(ply))
-      }
+      for (let ply = 1; ply <= 20; ply++) await next.click()
+      await expect(next).toBeDisabled()
 
-      // The list follows the move, the page stays with the board.
-      await expect
-        .poll(() =>
-          list.evaluate((element) => {
-            const box = element
-              .closest("[data-slot=scroll-area-viewport]")!
-              .getBoundingClientRect()
-            const move = element
-              .querySelector('[aria-current="step"]')!
-              .getBoundingClientRect()
-            return move.top >= box.top - 1 && move.bottom <= box.bottom + 1
-          })
-        )
-        .toBe(true)
+      if (tab === "Ruchy") {
+        // The list follows the move, the page stays with the board.
+        const list = page.locator("[data-testid=move-list]:visible")
+        await expect(list).toHaveAttribute("data-ply", "20")
+        await expect
+          .poll(() =>
+            list.evaluate((element) => {
+              const box = element
+                .closest("[data-slot=scroll-area-viewport]")!
+                .getBoundingClientRect()
+              const move = element
+                .querySelector('[aria-current="step"]')!
+                .getBoundingClientRect()
+              return move.top >= box.top - 1 && move.bottom <= box.bottom + 1
+            })
+          )
+          .toBe(true)
+      }
       expect(await page.evaluate(() => window.scrollY)).toBe(0)
     })
   }
