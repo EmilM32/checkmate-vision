@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  correctFen,
   parseClockComment,
   parsePgn,
   validateFen,
@@ -184,6 +185,77 @@ describe("fen-pgn helpers", () => {
         170,
       ])
     }
+  })
+})
+
+describe("correctFen", () => {
+  it.each([
+    [
+      "all rights without rooks, king on d1",
+      "4k3/8/8/8/8/8/8/3K4 w KQkq - 0 1",
+      "4k3/8/8/8/8/8/8/3K4 w - - 0 1",
+    ],
+    [
+      "only the rights of the king that left e1",
+      "r3k2r/8/8/8/8/8/8/R2K3R w KQkq - 0 1",
+      "r3k2r/8/8/8/8/8/8/R2K3R w kq - 0 1",
+    ],
+    [
+      "only the right of the missing rook",
+      "r3k2r/8/8/8/8/8/8/R3K3 b KQkq - 5 20",
+      "r3k2r/8/8/8/8/8/8/R3K3 b Qkq - 5 20",
+    ],
+    [
+      "a right for a rook of the other colour",
+      "4k3/8/8/8/8/8/8/4K2r w K - 0 1",
+      "4k3/8/8/8/8/8/8/4K2r w - - 0 1",
+    ],
+    [
+      "an en passant square without a pawn",
+      "4k3/8/8/8/8/8/8/4K3 w - e6 0 1",
+      "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+    ],
+    [
+      "an en passant square of the side to move",
+      "4k3/8/8/8/4P3/8/8/4K3 w - e3 0 1",
+      "4k3/8/8/8/4P3/8/8/4K3 w - - 0 1",
+    ],
+    [
+      "an en passant square whose pawn never left home",
+      "4k3/4p3/8/4p3/8/8/8/4K3 w - e6 0 1",
+      "4k3/4p3/8/4p3/8/8/8/4K3 w - - 0 1",
+    ],
+    [
+      "rights when the move counters are left out",
+      "4k3/8/8/8/8/8/8/4K3 w KQ",
+      "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+    ],
+  ])("drops %s", (_, fen, expected) => {
+    expect(correctFen(fen)).toEqual({ fen: expected, corrected: true })
+    expect(validateFen(expected).ok).toBe(true)
+  })
+
+  it.each([
+    "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    // The usual FEN after 1. e4, although no pawn can take on e3.
+    "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+    "4k3/8/8/3Pp3/8/8/8/4K3 w - e6 0 2",
+    "r3k2r/8/8/8/8/8/8/R3K2R w Kq - 0 1",
+    "4k3/8/8/8/8/8/8/4K3 w",
+  ])("leaves a consistent FEN alone: %s", (fen) => {
+    expect(correctFen(`  ${fen} `)).toEqual({ fen, corrected: false })
+    expect(validateFen(fen).ok).toBe(true)
+  })
+
+  it.each([
+    "",
+    "not a fen",
+    "4k3/8/8/8/8/8/8/3K4 w KQxq - 0 1",
+    "4k3/8/8/8/8/8/8/3K4 w KQkq e5 0 1",
+    "4k3/8/8/8/8/8/8/3K4 w KQkq - x 1",
+  ])("does not repair a broken FEN: %s", (fen) => {
+    expect(correctFen(fen)).toEqual({ fen, corrected: false })
+    expect(validateFen(fen).ok).toBe(false)
   })
 })
 

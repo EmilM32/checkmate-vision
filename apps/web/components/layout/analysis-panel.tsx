@@ -39,6 +39,13 @@ export function AnalysisPanel() {
   if (isEmptyStart && importToggled !== null) {
     setImportToggled(null)
   }
+  // Kept here because a FEN set on the start card replaces that card, and its
+  // field, with the import section. Gone as soon as the position changes.
+  const [correctedFen, setCorrectedFen] = useState<string | null>(null)
+  if (correctedFen !== null && correctedFen !== state.fen) {
+    setCorrectedFen(null)
+  }
+  const fenCorrected = correctedFen === state.fen
   const showImportInputs = importToggled ?? state.history.length === 0
 
   const batch = engineState.batch
@@ -75,7 +82,10 @@ export function AnalysisPanel() {
     <Card className="flex h-full min-h-0 flex-col overflow-hidden">
       {isEmptyStart ? (
         <div className="shrink-0 px-4 lg:hidden">
-          <StartCard />
+          <StartCard
+            fenCorrected={fenCorrected}
+            onFenCorrected={setCorrectedFen}
+          />
         </div>
       ) : null}
       <CardHeader className="space-y-2 border-b border-border/50">
@@ -203,7 +213,10 @@ export function AnalysisPanel() {
         </div>
         {isEmptyStart ? (
           <div className="hidden shrink-0 border-b border-border/50 px-4 py-3 lg:block">
-            <StartCard />
+            <StartCard
+              fenCorrected={fenCorrected}
+              onFenCorrected={setCorrectedFen}
+            />
           </div>
         ) : null}
 
@@ -242,7 +255,10 @@ export function AnalysisPanel() {
                 >
                   <div className="space-y-3 px-4 pb-3">
                     <PGNInput />
-                    <FENInput />
+                    <FENInput
+                      corrected={fenCorrected}
+                      onCorrected={setCorrectedFen}
+                    />
                   </div>
                 </motion.div>
               ) : null}

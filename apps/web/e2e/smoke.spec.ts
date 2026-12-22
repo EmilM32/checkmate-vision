@@ -184,6 +184,34 @@ test.describe("AI-10 smoke", () => {
     await expect(page.getByRole("button", { name: "Obróć" })).toBeVisible()
   })
 
+  test("corrects a FEN from the start card and says so until a move", async ({
+    page,
+  }) => {
+    await page.goto("/")
+    await openImportInputs(page)
+    await setFen(page, "4k3/8/8/8/8/8/8/3K4 w KQkq e6 0 1")
+
+    // The start card, and the field in it, is gone by now.
+    const note = page.getByText("Poprawiono FEN:").filter({ visible: true })
+    await expect(note).toHaveCount(1)
+    await expect(note).toHaveRole("status")
+    const field = page.locator("input.font-mono:visible")
+    await expect(field).toHaveValue("4k3/8/8/8/8/8/8/3K4 w - - 0 1")
+    await expect(field).toHaveAccessibleDescription(/^Poprawiono FEN:/)
+    await expect(field).not.toHaveAttribute("aria-invalid")
+
+    // Castling without a rook used to be a legal move here.
+    const move = page.getByLabel("Wpisz ruch").filter({ visible: true })
+    await move.fill("O-O")
+    await move.press("Enter")
+    await expect(move).toHaveValue("O-O")
+    await expect(note).toHaveCount(1)
+    await move.fill("Kd2")
+    await move.press("Enter")
+    await expect(move).toHaveValue("")
+    await expect(page.getByText("Poprawiono FEN:")).toHaveCount(0)
+  })
+
   test("rejects a FEN where the side not to move is in check", async ({
     page,
   }) => {

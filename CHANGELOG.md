@@ -20,6 +20,9 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ### Fixed
 
+- A FEN with castling rights or an en passant square that the pieces rule out loads
+  corrected, and a note under the field says so. Before, the rights stayed, and the
+  king could castle without a rook.
 - On touch, the FEN field, "Import game", the theme button on a tablet and the moves
   of a side line are at least 44px in both directions. Every phone tab points at a
   panel that exists. With a mouse on a wide screen the page looks the same.

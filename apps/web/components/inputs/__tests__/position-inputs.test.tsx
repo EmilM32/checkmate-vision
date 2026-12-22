@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -69,6 +70,17 @@ const PGN_NAME = {
   en: "PGN – game record in PGN format",
 }
 
+const CORRECTED = {
+  pl: "Poprawiono FEN: usunięto prawa roszady lub pole en passant niezgodne z ustawieniem.",
+  en: "FEN corrected: removed castling rights or an en passant square that did not match the position.",
+}
+
+// The panel around the field keeps the note.
+function FenField() {
+  const [fen, setFen] = useState<string | null>(null)
+  return <FENInput corrected={fen !== null} onCorrected={setFen} />
+}
+
 describe("FEN input", () => {
   afterEach(() => {
     cleanup()
@@ -82,7 +94,7 @@ describe("FEN input", () => {
   })
 
   it("names the field from the visible label and the format hint", () => {
-    render(<FENInput />)
+    render(<FenField />)
 
     const field = screen.getByRole("textbox", { name: FEN_NAME.pl })
     expect(field.tagName).toBe("INPUT")
@@ -92,7 +104,7 @@ describe("FEN input", () => {
 
   it("names the field in English", () => {
     localeRef.current = "en"
-    render(<FENInput />)
+    render(<FenField />)
 
     expect(screen.getByRole("textbox", { name: FEN_NAME.en }).tagName).toBe(
       "INPUT"
@@ -101,7 +113,7 @@ describe("FEN input", () => {
 
   it("focuses the field when its label is clicked", async () => {
     const user = userEvent.setup()
-    render(<FENInput />)
+    render(<FenField />)
 
     const field = screen.getByRole("textbox", { name: FEN_NAME.pl })
     if (!(field instanceof HTMLInputElement)) {
@@ -115,7 +127,7 @@ describe("FEN input", () => {
 
   it("announces an empty FEN again on the next attempt, then clears it", async () => {
     const user = userEvent.setup()
-    render(<FENInput />)
+    render(<FenField />)
 
     const field = screen.getByRole("textbox", { name: FEN_NAME.pl })
     const submit = screen.getByRole("button", { name: "Ustaw FEN" })
@@ -145,7 +157,7 @@ describe("FEN input", () => {
 
   it("announces a position where the side not to move is in check", async () => {
     const user = userEvent.setup()
-    render(<FENInput />)
+    render(<FenField />)
 
     const field = screen.getByRole("textbox", { name: FEN_NAME.pl })
     await user.clear(field)
@@ -164,7 +176,7 @@ describe("FEN input", () => {
   it("announces that impossible position in English", async () => {
     localeRef.current = "en"
     const user = userEvent.setup()
-    render(<FENInput />)
+    render(<FenField />)
 
     const field = screen.getByRole("textbox", { name: FEN_NAME.en })
     await user.clear(field)
@@ -180,10 +192,62 @@ describe("FEN input", () => {
     expect(setPositionFromFen).not.toHaveBeenCalled()
   })
 
+  it.each(["pl", "en"] as const)(
+    "sets a corrected FEN and says so without an error (%s)",
+    async (locale) => {
+      localeRef.current = locale
+      const user = userEvent.setup()
+      render(<FenField />)
+
+      const field = screen.getByRole<HTMLInputElement>("textbox", {
+        name: FEN_NAME[locale],
+      })
+      const submit = screen.getByRole("button")
+      const status = screen.getByRole("status")
+      expect(status.textContent).toBe("")
+
+      await user.clear(field)
+      await user.type(field, "4k3/8/8/8/8/8/8/3K4 w KQkq - 0 1")
+      await user.click(submit)
+
+      const fixed = "4k3/8/8/8/8/8/8/3K4 w - - 0 1"
+      expect(setPositionFromFen).toHaveBeenCalledWith(fixed)
+      expect(field.value).toBe(fixed)
+      expect(status.textContent).toBe(CORRECTED[locale])
+      expect(field.getAttribute("aria-describedby")).toBe(status.id)
+      expect(field.getAttribute("aria-invalid")).toBeNull()
+      expect(screen.queryByRole("alert")).toBeNull()
+
+      // Now consistent, so setting it again has nothing to report.
+      await user.click(submit)
+      expect(status.textContent).toBe("")
+      expect(field.getAttribute("aria-describedby")).toBeNull()
+    }
+  )
+
+  it("replaces the correction note with the error of the next attempt", async () => {
+    const user = userEvent.setup()
+    render(<FenField />)
+
+    const field = screen.getByRole("textbox", { name: FEN_NAME.pl })
+    const submit = screen.getByRole("button", { name: "Ustaw FEN" })
+    await user.clear(field)
+    await user.type(field, "4k3/8/8/8/8/8/8/4K3 w - e6 0 1")
+    await user.click(submit)
+    expect(screen.getByRole("status").textContent).toBe(CORRECTED.pl)
+
+    await user.clear(field)
+    await user.click(submit)
+    expect(screen.getByRole("status").textContent).toBe("")
+    expect(screen.getByRole("alert").textContent).toBe(
+      "FEN nie może być pusty."
+    )
+  })
+
   it("announces a position the board refused to set", async () => {
     setPositionFromFen.mockReturnValue(false)
     const user = userEvent.setup()
-    render(<FENInput />)
+    render(<FenField />)
 
     const field = screen.getByRole("textbox", { name: FEN_NAME.pl })
     await user.clear(field)

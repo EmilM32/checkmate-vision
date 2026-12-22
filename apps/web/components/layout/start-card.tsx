@@ -15,7 +15,12 @@ import { SAMPLE_GAME_PGN } from "@/lib/chess/sample-game"
 
 const controlHeight = "h-9 touch-or-narrow:h-11"
 
-export function StartCard() {
+type StartCardProps = {
+  fenCorrected: boolean
+  onFenCorrected: (fen: string | null) => void
+}
+
+export function StartCard({ fenCorrected, onFenCorrected }: StartCardProps) {
   const { t } = useI18n()
   const { loadPgnGame } = useGame()
   const { state: engineState, clearBatchAnalysis } = useEngine()
@@ -75,7 +80,7 @@ export function StartCard() {
             transition={{ duration: 0.2, ease: "easeOut" }}
             className="overflow-hidden"
           >
-            <FENInput />
+            <FENInput corrected={fenCorrected} onCorrected={onFenCorrected} />
           </motion.div>
         ) : null}
       </AnimatePresence>
