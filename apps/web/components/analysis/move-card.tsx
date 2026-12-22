@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useId, useMemo } from "react"
 import { GitBranch } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 
@@ -16,15 +16,17 @@ import {
 } from "@/lib/chess/classification"
 import { formatPlyLabel, getMoveNumbering } from "@/lib/chess/move-numbering"
 import { getMoveReview } from "@/lib/chess/move-review"
+import { getMoveSentence } from "@/lib/chess/move-sentence"
 import { formatSignedEval } from "@/lib/engine/eval"
 
 /**
- * Game review of the move on the board: its class, the evaluation before
- * and after, the win chance it cost and the engine's choice, which can be
- * played out as a variation.
+ * Game review of the move on the board: its class, one sentence on what it
+ * cost and what was better, the evaluation before and after, and the
+ * engine's choice, which can be played out as a variation.
  */
 export function MoveCard() {
   const { t } = useI18n()
+  const titleId = useId()
   const { state, startVariation } = useGame()
   const { state: engineState } = useEngine()
   const { state: uiState } = useUI()
@@ -57,10 +59,13 @@ export function MoveCard() {
 
   return (
     <section
-      className="rounded-lg border border-border/50 px-3 py-2 text-sm"
-      aria-label={t("moveCard.title")}
+      className="space-y-1.5 rounded-lg border border-border/50 p-3 text-sm"
+      aria-labelledby={titleId}
       data-testid="move-card"
     >
+      <h2 id={titleId} className="text-xs text-muted-foreground">
+        {t("moveCard.title")}
+      </h2>
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-mono font-semibold">
           {label}
@@ -73,42 +78,25 @@ export function MoveCard() {
         </span>
       </div>
 
-      <p className="mt-1 text-muted-foreground">
+      <p data-testid="move-sentence">{getMoveSentence(review, t)}</p>
+
+      <p className="text-xs text-muted-foreground">
         {t("moveCard.eval", {
           before: formatSignedEval(review.scoreBefore),
           after: formatSignedEval(review.scoreAfter),
         })}
-        {review.winChanceLoss >= 1
-          ? ` · ${t("moveCard.winChanceLoss", {
-              points: Math.round(review.winChanceLoss),
-            })}`
-          : null}
       </p>
 
-      {review.best ? (
-        <div className="mt-1.5 flex items-center justify-between gap-2">
-          <span>
-            {t("moveCard.best")}{" "}
-            <span className="font-mono font-semibold">{review.best.san}</span>{" "}
-            <span className="text-muted-foreground">
-              ({formatSignedEval(review.best.score)})
-            </span>
-          </span>
-          {onMainLine ? (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 gap-1 px-2 text-xs"
-              onClick={() => startVariation(review.ply - 1, review.best!.uci)}
-            >
-              <GitBranch className="size-3.5" />
-              {t("moveCard.playBest")}
-            </Button>
-          ) : null}
-        </div>
-      ) : (
-        <p className="mt-1.5 text-muted-foreground">{t("moveCard.wasBest")}</p>
-      )}
+      {review.best && onMainLine ? (
+        <Button
+          variant="outline"
+          className="h-9 gap-1.5 px-3 focus-visible:ring-foreground/80 touch-or-narrow:h-11"
+          onClick={() => startVariation(review.ply - 1, review.best!.uci)}
+        >
+          <GitBranch className="size-3.5" />
+          {t("moveCard.showBest", { move: review.best.san })}
+        </Button>
+      ) : null}
     </section>
   )
 }

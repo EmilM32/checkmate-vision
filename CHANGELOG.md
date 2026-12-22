@@ -27,6 +27,10 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
   position was published, but before React had rendered it, counted from the
   older position still on the board, so a slow render could leave the game a
   few moves short. The next key now counts from the published position.
+- On a phone, stepping through a game no longer scrolls the page down to the move
+  list, which took the board out of view. Only the list follows the move.
+- The analysis panel scrolls when its content is taller than the screen, so "Import
+  game" is not cut off.
 - A visible FEN or PGN error follows a language switch. The field keeps the
   message key and translates it when it draws.
 - "Set FEN" and "Load PGN" are 44px tall. The primary button hover is an
@@ -117,6 +121,11 @@ Expected length, "undefined"`. The pulse had no starting radius, so the
 
 ### Changed
 
+- The "This move" card says in one sentence what the move cost and what was better,
+  under a visible title, and "Show Rb3+ as a variation" names the move it plays. The
+  accuracy summary and the card stand above the engine lines, and each move count has
+  a caption in the right plural form, which is also its accessible name. Counts are at
+  least 24px tall with a mouse and 44px on touch or a narrow screen.
 - Analysis and Practice replace the Guess button. Practice hides the
   evaluation, arrows and lines until Reveal, which then reads Hide. Analyze
   game is the filled primary action: with nothing loaded it stays disabled

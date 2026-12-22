@@ -126,7 +126,34 @@
   "summary": {
     "title": "Podsumowanie partii",
     "accuracy": "celność",
-    "jumpTo": "Przejdź do: {{label}} (kolejny przy następnym kliknięciu)"
+    "jumpTo": "Przejdź do: {{label}} (kolejny przy następnym kliknięciu)",
+    "counts": {
+      "brilliant": {
+        "one": "Genialny",
+        "few": "Genialne",
+        "many": "Genialnych"
+      },
+      "great": {
+        "one": "Świetny",
+        "few": "Świetne",
+        "many": "Świetnych"
+      },
+      "inaccuracy": {
+        "one": "Niedokładność",
+        "few": "Niedokładności",
+        "many": "Niedokładności"
+      },
+      "mistake": {
+        "one": "Błąd",
+        "few": "Błędy",
+        "many": "Błędów"
+      },
+      "blunder": {
+        "one": "Gruby błąd",
+        "few": "Grube błędy",
+        "many": "Grubych błędów"
+      }
+    }
   },
   "classification": {
     "brilliant": "Genialny",
@@ -201,11 +228,23 @@
   "moveCard": {
     "title": "Ten ruch",
     "eval": "Ocena: {{before}} → {{after}}",
-    "winChanceLoss": "−{{points}} pkt proc. szans",
-    "best": "Wybór silnika:",
-    "wasBest": "Najlepszy ruch według silnika.",
-    "playBest": "Zagraj w wariancie",
-    "enableEngine": "Włącz silnik, aby ocenić swój ruch w wariancie."
+    "showBest": "Pokaż {{move}} w wariancie",
+    "enableEngine": "Włącz silnik, aby ocenić swój ruch w wariancie.",
+    "sentence": {
+      "brilliant": "Genialny ruch!!",
+      "great": "Świetny ruch!",
+      "best": "Najlepszy ruch według silnika.",
+      "asGoodAs": "Ruch równie dobry jak {{move}}, wybór silnika.",
+      "good": "Dobry ruch.",
+      "preferred": "Silnik wolał {{move}}.",
+      "inaccuracy": "Niedokładność.",
+      "inaccuracyLoss": "Niedokładność: tracisz {{points}}% szans.",
+      "mistake": "Błąd.",
+      "mistakeLoss": "Błąd: tracisz {{points}}% szans.",
+      "blunder": "Gruby błąd.",
+      "blunderLoss": "Gruby błąd: tracisz {{points}}% szans na korzystny wynik.",
+      "better": "Lepsze było {{move}}."
+    }
   },
   "evalBar": {
     "off": "Ocena niedostępna – silnik wyłączony",
