@@ -215,6 +215,12 @@
     "next": "Next move",
     "last": "Last move"
   },
+  "moveInput": {
+    "label": "Type a move",
+    "placeholder": "e.g. Nf3, e4, O-O",
+    "illegal": "{{move}} cannot be played in this position",
+    "promotion": "Add the promotion piece, e.g. {{move}}=Q"
+  },
   "help": {
     "open": "Help: tools and heatmap"
   },

@@ -14,6 +14,7 @@ import {
 import { MoveList } from "@/components/analysis/move-list"
 import { EvalBar } from "@/components/analysis/eval-bar"
 import { EvalChart } from "@/components/analysis/eval-chart"
+import { MoveInput } from "@/components/board/move-input"
 import { PlayerBar } from "@/components/board/player-bar"
 import { AnalysisPanel } from "@/components/layout/analysis-panel"
 import { PageHeader } from "@/components/layout/page-header"
@@ -158,9 +159,11 @@ export function MainLayout() {
                   <div className="pl-8 lg:pl-7">
                     <PlayerBar color={bottomPlayerColor} />
                   </div>
-                  {/* Controls span the board: navigation centered, toolbar on the right. */}
+                  {/* Controls span the board: navigation centered with the
+                      move field on its left, toolbar on the right. */}
                   <div className="hidden flex-col gap-1 pt-2 pl-7 lg:flex">
-                    <div className="flex justify-center">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2">
+                      <MoveInput className="max-w-56" />
                       <NavigationControls />
                     </div>
                     <Toolbar
@@ -179,6 +182,7 @@ export function MainLayout() {
                   onNewAnalysis={handleNewAnalysis}
                   confirmNewAnalysis={confirmNewAnalysis}
                 />
+                <MoveInput className="w-full max-w-sm" />
               </div>
 
               <AnimatePresence initial={false}>
