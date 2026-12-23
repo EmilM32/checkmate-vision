@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { DEFAULT_POSITION } from "chess.js"
 import { ChevronDown, ChevronUp, Cpu, Eye, EyeOff, Play } from "lucide-react"
@@ -15,6 +15,7 @@ import { PVLines } from "@/components/analysis/pv-lines"
 import { useEngine } from "@/hooks/use-engine"
 import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
+import { useReturnFocus } from "@/hooks/use-return-focus"
 import { ModeSwitch } from "@/components/layout/mode-switch"
 import { StartCard } from "@/components/layout/start-card"
 import { ThemeToggle } from "@/components/layout/theme-toggle"
@@ -31,6 +32,8 @@ export function AnalysisPanel() {
     cancelBatchAnalysis,
   } = useEngine()
   const { state: uiState, dispatch } = useUI()
+  const panelRef = useRef<HTMLDivElement>(null)
+  useReturnFocus(panelRef)
   // A custom FEN with no moves keeps the import section. Empty start uses the
   // start card instead, so a previous toggle does not stick.
   const isEmptyStart =
@@ -77,9 +80,23 @@ export function AnalysisPanel() {
     : batch.status === "done"
       ? t("analysis.analyzeAgain")
       : t("inputs.analyzeGame")
+  const batchMessage =
+    batch.status === "done"
+      ? t("analysis.batchDone")
+      : batch.status === "cancelled"
+        ? t("analysis.batchCancelled")
+        : batch.status === "error"
+          ? t(batch.lastError ?? "analysis.batchError")
+          : ""
 
   return (
-    <Card className="flex h-full min-h-0 flex-col overflow-hidden">
+    <Card
+      ref={panelRef}
+      role="region"
+      aria-label={t("common.analysis")}
+      tabIndex={-1}
+      className="flex h-full min-h-0 flex-col overflow-hidden outline-none focus-visible:ring-3 focus-visible:ring-ring"
+    >
       {isEmptyStart ? (
         <div className="shrink-0 px-4 lg:hidden">
           <StartCard
@@ -102,7 +119,7 @@ export function AnalysisPanel() {
             type="button"
             variant={uiState.engineEnabled ? "secondary" : "ghost"}
             size="sm"
-            className="h-8 gap-1.5 px-2.5 focus-visible:ring-foreground/80 touch-or-narrow:h-11 touch-or-narrow:min-w-11"
+            className="h-8 gap-1.5 px-2.5 touch-or-narrow:h-11 touch-or-narrow:min-w-11"
             aria-pressed={uiState.engineEnabled}
             onClick={() => dispatch({ type: "UI_TOGGLE_ENGINE" })}
           >
@@ -114,7 +131,7 @@ export function AnalysisPanel() {
               type="button"
               variant="outline"
               size="sm"
-              className="h-8 gap-1.5 px-2.5 focus-visible:ring-foreground/80 touch-or-narrow:h-11 touch-or-narrow:min-w-11"
+              className="h-8 gap-1.5 px-2.5 touch-or-narrow:h-11 touch-or-narrow:min-w-11"
               onClick={() =>
                 engineState.guessRevealed ? concealAnalysis() : revealAnalysis()
               }
@@ -140,7 +157,7 @@ export function AnalysisPanel() {
             <Button
               type="button"
               variant={batch.status === "done" ? "outline" : "default"}
-              className="h-10 min-w-0 flex-1 focus-visible:ring-foreground/80 touch-or-narrow:h-11"
+              className="h-10 min-w-0 flex-1 touch-or-narrow:h-11"
               disabled={noGame}
               aria-disabled={running || undefined}
               onClick={handleAnalyzeBatch}
@@ -152,7 +169,7 @@ export function AnalysisPanel() {
               <Button
                 type="button"
                 variant="ghost"
-                className="h-10 shrink-0 px-3 focus-visible:ring-foreground/80 touch-or-narrow:h-11 touch-or-narrow:min-w-11"
+                className="h-10 shrink-0 px-3 touch-or-narrow:h-11 touch-or-narrow:min-w-11"
                 onClick={cancelBatchAnalysis}
               >
                 {t("analysis.cancelBatch")}
@@ -178,23 +195,13 @@ export function AnalysisPanel() {
           <span
             role="status"
             className={
-              batch.status === "done"
-                ? "block text-sm text-muted-foreground"
+              batchMessage
+                ? `block text-sm ${batch.status === "error" ? "text-destructive" : "text-muted-foreground"}`
                 : "sr-only"
             }
           >
-            {batch.status === "done" ? t("analysis.batchDone") : ""}
+            {batchMessage}
           </span>
-          {batch.status === "cancelled" ? (
-            <p className="text-sm text-muted-foreground">
-              {t("analysis.batchCancelled")}
-            </p>
-          ) : null}
-          {batch.status === "error" ? (
-            <p className="text-sm text-destructive">
-              {t(batch.lastError ?? "analysis.batchError")}
-            </p>
-          ) : null}
         </div>
       </CardHeader>
       {/* On a short screen the content scrolls, so nothing below the card is
@@ -234,7 +241,7 @@ export function AnalysisPanel() {
               type="button"
               onClick={() => setImportToggled(!showImportInputs)}
               aria-expanded={showImportInputs}
-              className="flex w-full items-center justify-between px-4 py-2 text-sm font-medium text-foreground transition-colors hover:text-foreground touch-or-narrow:min-h-11"
+              className="flex w-full items-center justify-between px-4 py-2 text-sm font-medium text-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset touch-or-narrow:min-h-11"
             >
               <span>{t("inputs.importGame")}</span>
               {showImportInputs ? (

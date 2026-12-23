@@ -165,6 +165,11 @@ function VariationLine({
             <button
               ref={isActive ? activeRef : undefined}
               onClick={() => onSelect(index)}
+              aria-label={
+                showClassification && move.classification
+                  ? `${move.san}, ${t(CLASSIFICATION_LABEL_KEYS[move.classification])}`
+                  : undefined
+              }
               aria-current={isActive ? "step" : undefined}
               className={`min-h-6 cursor-pointer rounded px-1 pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${
                 isActive
@@ -199,7 +204,15 @@ function VariationLine({
           <CornerUpLeft className="size-3.5" />
         </button>
         <button
-          onClick={onDelete}
+          onClick={(event) => {
+            // This line goes away with its button. The row above it holds the
+            // main move that the variation replaced.
+            event.currentTarget
+              .closest("li")
+              ?.previousElementSibling?.querySelector("button")
+              ?.focus({ preventScroll: true })
+            onDelete()
+          }}
           title={t("variation.delete")}
           aria-label={t("variation.delete")}
           className="inline-flex size-6 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:size-11"

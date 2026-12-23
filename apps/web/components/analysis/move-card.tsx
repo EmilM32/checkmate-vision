@@ -90,7 +90,7 @@ export function MoveCard() {
       {review.best && onMainLine ? (
         <Button
           variant="outline"
-          className="h-9 gap-1.5 px-3 focus-visible:ring-foreground/80 touch-or-narrow:h-11"
+          className="h-9 gap-1.5 px-3 touch-or-narrow:h-11"
           onClick={() => startVariation(review.ply - 1, review.best!.uci)}
         >
           <GitBranch className="size-3.5" />

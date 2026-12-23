@@ -44,6 +44,7 @@ export function GameSummary() {
 
   return (
     <div
+      role="group"
       className="grid grid-cols-2 gap-2"
       data-testid="game-summary"
       aria-label={t("summary.title")}
@@ -57,7 +58,7 @@ export function GameSummary() {
         return (
           <div
             key={side}
-            className="rounded-lg border border-border/50 px-3 py-2"
+            className="rounded-lg border border-border/50 px-2 py-2 sm:px-3"
           >
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span
@@ -84,7 +85,7 @@ export function GameSummary() {
                 <button
                   key={kind}
                   type="button"
-                  className="inline-flex min-h-6 min-w-6 cursor-pointer items-center gap-1 rounded px-1 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-foreground/80 touch-or-narrow:min-h-11 touch-or-narrow:min-w-11"
+                  className="inline-flex min-h-6 min-w-6 cursor-pointer items-center gap-1 rounded px-1 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring touch-or-narrow:min-h-11 touch-or-narrow:min-w-11"
                   title={t("summary.jumpTo", {
                     label: t(CLASSIFICATION_LABEL_KEYS[kind]),
                   })}
