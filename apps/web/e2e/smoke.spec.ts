@@ -1641,6 +1641,67 @@ test.describe("session persistence", () => {
     expect(pageErrors).toEqual([])
   })
 
+  test("analyses a saved game whose moves were damaged", async ({ page }) => {
+    test.setTimeout(90_000)
+    const move = (san: string) => ({
+      san,
+      fen: "x",
+      scoreBefore: null,
+      scoreAfter: null,
+      delta: null,
+      classification: null,
+    })
+    const session = {
+      schemaVersion: 3,
+      savedAt: "2026-01-01T00:00:00.000Z",
+      game: {
+        initialFen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        fen: "x",
+        history: ["e2e4", "e5", "Qh5", "Nc6", "Bc4", "Nf6", "Qxf7"].map(move),
+        currentMoveIndex: 7,
+        turn: "b",
+        meta: {},
+        variation: null,
+        variationIndex: null,
+      },
+      ui: {},
+      engine: { guessRevealed: false },
+    }
+    await page.addInitScript((raw) => {
+      localStorage.setItem("checkmate-vision:session", raw)
+    }, JSON.stringify(session))
+    await page.goto("/")
+
+    const moves = page.locator("ol:visible button")
+    await expect(moves).toHaveText(
+      ["e4", "e5", "Qh5", "Nc6", "Bc4", "Nf6", "Qxf7#"].map(
+        (san) => new RegExp(`^${san}`)
+      )
+    )
+
+    await page.getByRole("button", { name: "Analizuj partię" }).click()
+    await expect(
+      page.locator("span:visible", { hasText: /^Analiza partii zakończona$/ })
+    ).toBeVisible({ timeout: 45_000 })
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const raw = localStorage.getItem("checkmate-vision:session")
+          const history = raw
+            ? (JSON.parse(raw).game.history as {
+                scoreAfter: unknown
+                classification: unknown
+              }[])
+            : []
+          return history.map(
+            ({ scoreAfter, classification }) =>
+              scoreAfter !== null && classification !== null
+          )
+        })
+      )
+      .toEqual(Array(7).fill(true))
+  })
+
   test("keeps the game when saved game fields are corrupt", async ({
     page,
   }) => {

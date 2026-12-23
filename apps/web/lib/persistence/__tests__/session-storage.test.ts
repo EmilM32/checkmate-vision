@@ -438,6 +438,38 @@ describe("corrupt persisted game", () => {
     expect(migrated?.game.currentMoveIndex).toBe(1)
   })
 
+  it("restores moves in standard notation, in the variation too", () => {
+    const saved = (san: string) => ({ ...move, san, fen: "x" })
+    const migrated = migratePersistedSession(
+      sessionWithGame({
+        ...gameAfterE4,
+        history: ["e2e4", "e7-e5", "Qh5", "Nc6", "Bc4", "Ng8f6", "Qxf7"].map(
+          saved
+        ),
+        currentMoveIndex: 7,
+        variation: {
+          branchIndex: 5,
+          moves: ["d7d6", "Qxf7"].map(saved),
+        },
+        variationIndex: null,
+      })
+    )
+
+    expect(migrated?.game.history.map((entry) => entry.san)).toEqual([
+      "e4",
+      "e5",
+      "Qh5",
+      "Nc6",
+      "Bc4",
+      "Nf6",
+      "Qxf7#",
+    ])
+    expect(migrated?.game.variation?.moves.map((entry) => entry.san)).toEqual([
+      "d6",
+      "Qxf7#",
+    ])
+  })
+
   it("rebuilds fen and turn from the move at the current index and drops old fields", () => {
     const fenAfterE5 =
       "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
