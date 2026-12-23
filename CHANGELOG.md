@@ -12,6 +12,11 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
   start card button. A saved game or custom position wins over the link and is
   never replaced; a saved empty board does not count as a game.
 
+### Changed
+
+- The browser tab and home-screen icon is the CheckMate Vision king with an
+  emerald cross, in place of the default Next.js mark.
+
 ## [1.0.0] - 2026-12-23
 
 ### Added
