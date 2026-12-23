@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import dynamic from "next/dynamic"
-import type { PieceDropHandlerArgs } from "react-chessboard"
+import type { PieceDropHandlerArgs, SquareHandlerArgs } from "react-chessboard"
 
 import { Skeleton } from "@workspace/ui/components/skeleton"
 
+import { MoveHints } from "@/components/board/move-hints"
 import { PromotionPicker } from "@/components/board/promotion-picker"
 
 import { useEngine } from "@/hooks/use-engine"
@@ -13,8 +14,10 @@ import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion"
 import { getCurrentLine } from "@/context/game-context"
 import { useGame } from "@/hooks/use-game"
 import { useUI } from "@/hooks/use-ui"
+import { resolveSquareClick } from "@/lib/chess/click-move"
 import { getLastMove } from "@/lib/chess/last-move"
 import { isPromotionMove, type PromotionPiece } from "@/lib/chess/promotion"
+import { getSideToMove } from "@/lib/engine/eval"
 
 const Chessboard = dynamic(
   () => import("react-chessboard").then((m) => m.Chessboard),
@@ -98,6 +101,8 @@ export function InteractiveChessboard() {
   const altKeyRef = useRef(false)
   const [pendingPromotion, setPendingPromotion] =
     useState<PendingPromotion | null>(null)
+  // The piece picked up with a click, waiting for the square to go to.
+  const [selectedSquare, setSelectedSquare] = useState<string | null>(null)
 
   const bestMoveUci =
     engineState.pvLines[0]?.pv[0] ?? engineState.bestMove ?? null
@@ -185,18 +190,13 @@ export function InteractiveChessboard() {
     [uiDispatch, uiState.selectedInfluenceSquare, uiState.showHeatmap]
   )
 
-  const handleSquareClick = useCallback(() => {
-    if (rightClickSquares.size > 0) {
-      setRightClickSquares(new Set())
-    }
-  }, [rightClickSquares.size])
-
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (isTypingTarget(event.target)) return
 
       if (event.key === "Escape") {
         setPendingPromotion(null)
+        setSelectedSquare(null)
         if (uiState.selectedInfluenceSquare) {
           uiDispatch({ type: "UI_CLEAR_INFLUENCE_SQUARE" })
         }
@@ -218,34 +218,67 @@ export function InteractiveChessboard() {
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [uiDispatch, uiState.selectedInfluenceSquare, uiState.showHeatmap])
 
-  // Marks and a pending promotion belong to the position they were made in.
+  // Marks, a picked-up piece and a pending promotion belong to the position
+  // they were made in.
   const [markedFen, setMarkedFen] = useState(state.fen)
   if (markedFen !== state.fen) {
     setMarkedFen(state.fen)
     setRightClickSquares((prev) => (prev.size > 0 ? new Set() : prev))
     setPendingPromotion(null)
+    setSelectedSquare(null)
   }
 
-  const handlePieceDrop = useCallback(
-    ({ sourceSquare, targetSquare, piece }: PieceDropHandlerArgs): boolean => {
-      if (!targetSquare) return false
-
-      if (
-        piece.pieceType[1] === "P" &&
-        isPromotionMove(state.fen, sourceSquare, targetSquare)
-      ) {
-        // The pawn snaps back until a piece is chosen in the picker.
+  const playMove = useCallback(
+    (from: string, to: string): boolean => {
+      if (isPromotionMove(state.fen, from, to)) {
+        // The pawn stays on its square until a piece is chosen in the picker.
         setPendingPromotion({
-          from: sourceSquare,
-          to: targetSquare,
-          color: piece.pieceType[0] === "b" ? "b" : "w",
+          from,
+          to,
+          color: getSideToMove(state.fen),
         })
         return false
       }
 
-      return makeMove(sourceSquare, targetSquare, undefined, state.fen)
+      return makeMove(from, to, undefined, state.fen)
     },
     [makeMove, state.fen]
+  )
+
+  const clickSquare = useCallback(
+    (square: string) => {
+      setRightClickSquares((prev) => (prev.size > 0 ? new Set() : prev))
+
+      const result = resolveSquareClick(state.fen, selectedSquare, square)
+      if (result.type === "select") {
+        setSelectedSquare(result.square)
+        return
+      }
+      setSelectedSquare(null)
+      playMove(result.from, result.to)
+    },
+    [playMove, selectedSquare, state.fen]
+  )
+
+  const handleSquareClick = useCallback(
+    ({ square }: SquareHandlerArgs) => clickSquare(square),
+    [clickSquare]
+  )
+
+  const handlePieceDrop = useCallback(
+    ({ sourceSquare, targetSquare }: PieceDropHandlerArgs): boolean => {
+      // The board starts a drag after one pixel and then sends no click, so a
+      // tap with a slight move of the finger ends here.
+      if (targetSquare === sourceSquare) {
+        clickSquare(sourceSquare)
+        return false
+      }
+
+      setSelectedSquare(null)
+      if (!targetSquare) return false
+      return playMove(sourceSquare, targetSquare)
+    },
+    [clickSquare, playMove]
   )
 
   const handlePromotionSelect = useCallback(
@@ -282,6 +315,13 @@ export function InteractiveChessboard() {
           lightSquareNotationStyle: COORDINATE_ON_LIGHT_STYLE,
         }}
       />
+      {selectedSquare ? (
+        <MoveHints
+          fen={state.fen}
+          square={selectedSquare}
+          boardFlipped={uiState.boardFlipped}
+        />
+      ) : null}
       {pendingPromotion ? (
         <PromotionPicker
           square={pendingPromotion.to}

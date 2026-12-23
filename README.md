@@ -62,8 +62,8 @@ Loading a game:
   on the board stays.
 
 Playing and browsing:
-- Play moves by dragging a piece or in the "Type a move" field (`Nf3`, `O-O`,
-  `e8=Q`).
+- Play moves by clicking or tapping a piece and then a square, by dragging a piece, or in
+  the "Type a move" field (`Nf3`, `O-O`, `e8=Q`).
 - A move played in the middle of a game opens a variation, so the game itself is never
   overwritten. "Back to the game" returns to it. One variation is kept at a time.
 - Player bars show names, ratings, clocks, captured pieces and the material lead.
