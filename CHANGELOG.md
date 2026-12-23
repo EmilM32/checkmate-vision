@@ -154,6 +154,8 @@ Expected length, "undefined"`. The pulse had no starting radius, so the
 
 ### Changed
 
+- The README describes the app as it is now, with screenshots, and
+  `TECHNICAL_DECISIONS.md` gives the reasons for eight more solutions.
 - Vitest 4, happy-dom 21 and newer lint tools, which close every `pnpm audit` finding.
   All of them were in development tools; `pnpm audit --prod` was clean before.
 - CI uses action versions that run on Node 24.

@@ -7,6 +7,10 @@ overlays, evaluation views, move navigation, and game-history analysis.
 The app runs Stockfish (WASM) in the browser worker layer, so core analysis does not
 require a backend.
 
+![CheckMate Vision on a computer: move list and evaluation chart, the board with engine arrows, and the analysis panel](docs/images/desktop.png)
+
+<img src="docs/images/phone.png" alt="CheckMate Vision on a phone: the board with navigation, toolbar and tabs below it" width="280">
+
 ## Table of Contents
 
 1. [What This App Is](#what-this-app-is)
@@ -39,6 +43,7 @@ High-level flow:
 3. Engine layer sends UCI commands to Stockfish in a Web Worker.
 4. Streaming engine output is parsed into eval, depth, NPS, best move, and PV lines.
 5. UI components render analysis views (evaluation bar, move list, chart, overlays).
+6. "Analyze game" runs separately, in its own pool of up to four workers.
 
 The architecture follows three state layers:
 - `GameProvider`: board state, history, FEN/PGN lifecycle.
@@ -47,24 +52,53 @@ The architecture follows three state layers:
 
 ## Core Features
 
-- Interactive chessboard with legal move handling, promotion piece picker and move navigation.
-- FEN and PGN input, including games set up from a FEN (`[SetUp]`/`[FEN]`), player
-  names/ratings/result from headers and `[%clk]` clock comments.
-- Player bars with names, ratings, clocks, captured pieces and material lead.
-- In-browser Stockfish analysis via worker (no required analysis backend); scores are
-  always shown from White's perspective.
-- Evaluation bar and game evaluation history chart.
-- Multi-PV visualization (top 3 candidate lines and first-move arrows).
-- Game analysis that classifies every move (brilliant, great, best, good, mistake,
-  blunder) without disturbing the live analysis of the board position.
-- Board-control heatmap with per-square influence tracing.
-- Guess mode that hides the analysis until you reveal it.
-- Session persistence via localStorage (restore after refresh).
-- Export workflow for board visualization snapshots.
-- Polish and English UI.
+Loading a game:
+- An empty board opens on a start card: paste a PGN, load the sample game
+  (Kasparov – Topalov, 1999) or set a FEN.
+- PGN import reads games set up from a FEN (`[SetUp]`/`[FEN]`), player names, ratings,
+  the result and `[%clk]` clock comments.
+- A FEN or PGN the engine could not analyse is rejected with a message, and the position
+  on the board stays.
 
-Note: The product vision and design spec cover additional visual/UX enhancements that may
-evolve incrementally across releases.
+Playing and browsing:
+- Play moves by dragging a piece or in the "Type a move" field (`Nf3`, `O-O`,
+  `e8=Q`).
+- A move played in the middle of a game opens a variation, so the game itself is never
+  overwritten. "Back to the game" returns to it. One variation is kept at a time.
+- Player bars show names, ratings, clocks, captured pieces and the material lead.
+
+Analysis:
+- Live Stockfish analysis of the position: evaluation bar, three best lines and an arrow
+  for the first move of each. Scores are always from White's perspective.
+- "Analyze game" rates every move and gives each player an accuracy from 0 to 100.
+- The "This move" card says in one sentence what the move cost and what was better, and
+  can show the better move as a variation.
+- Key moments: click a count in the game summary to jump to the next such move, or press
+  Shift + ← / → for the previous or next error.
+- Evaluation chart on the chance to win, and a board-control heatmap that can trace which
+  pieces attack a square.
+
+Move ratings, by how much of the chance to win the move gave away:
+
+| Rating | Symbol | Meaning |
+| --- | --- | --- |
+| Brilliant | `!!` | A sacrifice that costs at most 2 points and leaves the player at least equal |
+| Great | `!` | The engine's choice, when the second-best move would have changed the expected result |
+| Best | | At most 2 points lost |
+| Good | | At most 5 points lost |
+| Inaccuracy | `?!` | At most 10 points lost |
+| Mistake | `?` | At most 20 points lost |
+| Blunder | `??` | More than 20 points lost |
+
+Practice mode:
+- Hides the evaluation, arrows and lines, so you can look for the move first.
+- With the engine on, play your own move in the game and press "Reveal": the move is rated
+  like the moves of the game, next to the engine's choice.
+
+Also:
+- The game, the variation and the settings survive a refresh (localStorage).
+- Export the board as a PNG picture.
+- Polish and English interface, light and dark theme, phone and desktop layouts.
 
 ## Tech Stack and Architecture
 
@@ -74,7 +108,7 @@ Current repository implementation:
 - Monorepo tooling: pnpm workspaces + Turbo.
 - Chess logic: `chess.js`.
 - Board UI: `react-chessboard`.
-- Engine: `stockfish.js` (WASM) running in worker context.
+- Engine: Stockfish 19 lite, single-threaded (`stockfish` package, WASM), in Web Workers.
 - Charts: `recharts`.
 - Motion: `framer-motion`.
 - UI system: shared `@workspace/ui` package (shadcn-style component setup).
@@ -88,6 +122,8 @@ packages/
 	ui/                  # Shared UI components
 	eslint-config/       # Shared ESLint configuration
 	typescript-config/   # Shared TypeScript configuration
+docs/images/           # Screenshots used in this file
+patches/               # pnpm patch for react-chessboard
 ```
 
 ## Quick Start
