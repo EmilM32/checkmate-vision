@@ -125,6 +125,18 @@ describe("classifyMove", () => {
     ).toBe("best")
   })
 
+  it("never rates the engine's own choice below best", () => {
+    // Two searches disagreed about the same move: +3.1 before it, 0.0 after.
+    const input = {
+      scoreBefore: cp(309),
+      scoreAfter: cp(0),
+      playedBy: "white" as const,
+    }
+
+    expect(classifyMove({ ...input, isEngineChoice: true })).toBe("best")
+    expect(classifyMove(input)).toBe("blunder")
+  })
+
   it("returns brilliant for a sound sacrifice", () => {
     expect(
       classifyMove({

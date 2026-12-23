@@ -88,7 +88,7 @@ Move ratings, by how much of the chance to win the move gave away:
 | --- | --- | --- |
 | Brilliant | `!!` | A sacrifice that costs at most 2 points and leaves the player at least equal |
 | Great | `!` | The engine's choice, when the second-best move would have changed the expected result |
-| Best | | At most 2 points lost |
+| Best | | At most 2 points lost, or the engine's own choice |
 | Good | | At most 5 points lost |
 | Inaccuracy | `?!` | At most 10 points lost |
 | Mistake | `?` | At most 20 points lost |

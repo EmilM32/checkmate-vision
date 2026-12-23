@@ -57,6 +57,8 @@ export type ClassificationInput = {
   scoreAfter: EngineScore
   playedBy: "white" | "black"
   isOnlyLegalMove?: boolean
+  // The played move was the engine's first choice.
+  isEngineChoice?: boolean
   // Score of the second-best move, given only when the played move was the
   // engine's first choice.
   secondBestScore?: EngineScore
@@ -163,6 +165,7 @@ export function classifyMove(input: ClassificationInput): MoveClassification {
     scoreAfter,
     playedBy,
     isOnlyLegalMove,
+    isEngineChoice,
     secondBestScore,
     sacrificedMaterial = 0,
   } = input
@@ -193,7 +196,9 @@ export function classifyMove(input: ClassificationInput): MoveClassification {
     }
   }
 
-  if (loss <= WIN_CHANCE_LOSS.best) return "best"
+  // No better move is known for the engine's own choice. A drop after it is
+  // the difference between two searches, not a mistake by the player.
+  if (isEngineChoice || loss <= WIN_CHANCE_LOSS.best) return "best"
   if (loss <= WIN_CHANCE_LOSS.good) return "good"
   if (loss <= WIN_CHANCE_LOSS.inaccuracy) return "inaccuracy"
   if (loss <= WIN_CHANCE_LOSS.mistake) return "mistake"
