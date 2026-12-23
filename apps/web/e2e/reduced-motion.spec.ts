@@ -231,6 +231,45 @@ async function loadLongGame(page: Page) {
   await page.locator("ol:visible button", { hasText: /^e4$/ }).first().waitFor()
 }
 
+// React stops a page that keeps updating itself (error #185). That took keys
+// arriving faster than the page draws. `keyboard.press` waits for each key to
+// be handled, which is too slow, so these are sent without waiting.
+async function expectWithinUpdateLimit(page: Page) {
+  const errors: string[] = []
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text())
+  })
+  page.on("pageerror", (error) => {
+    errors.push(`${error.name}: ${error.message}`)
+  })
+  await loadLongGame(page)
+  const list = page.locator("[data-testid=move-list]:visible").first()
+  await page.keyboard.press("Home")
+  await expect(list).toHaveAttribute("data-ply", "0")
+
+  const client = await page.context().newCDPSession(page)
+  await Promise.all(
+    Array.from({ length: 60 }, () =>
+      client.send("Input.dispatchKeyEvent", {
+        type: "rawKeyDown",
+        key: "ArrowRight",
+        code: "ArrowRight",
+        windowsVirtualKeyCode: 39,
+      })
+    )
+  )
+
+  // Every step has been drawn, and the engine has scored the last one.
+  await expect(list).toHaveAttribute("data-ply", "60")
+  await expect(
+    page.locator("[data-testid=engine-position]:visible").first()
+  ).toHaveAttribute("data-fen", fenAfterPlies(LONG_PGN, 60))
+  await expect(
+    page.locator("[data-testid=pv-score]:visible").first()
+  ).toBeVisible({ timeout: 15_000 })
+  expect(errors).toEqual([])
+}
+
 async function expectHeldArrow(
   page: Page,
   interval: number,
@@ -313,45 +352,8 @@ test.describe("reduced motion layout", () => {
   test("stays within the update limit while stepping a long game", async ({
     page,
   }) => {
-    const errors: string[] = []
-    page.on("console", (message) => {
-      if (message.type() === "error") errors.push(message.text())
-    })
-    page.on("pageerror", (error) => {
-      errors.push(`${error.name}: ${error.message}`)
-    })
-
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto("/")
-    await page.getByRole("button", { name: "Silnik", exact: true }).click()
-    await page
-      .locator("[data-testid=pv-score]:visible")
-      .first()
-      .waitFor({ timeout: 30_000 })
-
-    const field = page.locator('textarea[placeholder="Wklej PGN..."]:visible')
-    if (!(await field.isVisible())) {
-      const toggle = page.getByRole("button", { name: "Importuj partię" })
-      if ((await toggle.getAttribute("aria-expanded")) !== "true") {
-        await toggle.click()
-      }
-    }
-    await field.fill(LONG_PGN)
-    await page.getByRole("button", { name: "Wczytaj PGN" }).click()
-    await page
-      .locator("ol:visible button", { hasText: /^e4$/ })
-      .first()
-      .waitFor()
-
-    await page.keyboard.press("Home")
-    for (let step = 0; step < 60; step++) {
-      await page.keyboard.press("ArrowRight")
-    }
-    await page.waitForTimeout(3_500)
-
-    const blob = errors.join("\n")
-    expect(blob, blob).not.toMatch(/Maximum update depth/)
-    expect(blob, blob).not.toMatch(/Minified React error #185/)
+    test.setTimeout(60_000)
+    await expectWithinUpdateLimit(page)
   })
 
   test("keeps the shell fully visible for the first 500ms", async ({
@@ -461,5 +463,13 @@ test.describe("full motion layout", () => {
       () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
     )
     expect(reduced).toBe(false)
+  })
+
+  test("stays within the update limit while stepping a long game", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000)
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    await expectWithinUpdateLimit(page)
   })
 })
