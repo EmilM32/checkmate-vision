@@ -59,21 +59,25 @@ function buildMoveRows(history: MoveEntry[], initialFen: string): MoveRow[] {
   return rows
 }
 
+// `ply` and `move` are separate props on purpose: a move keeps its reference
+// until it is analysed, while `PlyEntry` objects are new on every render.
 const MoveButton = memo(function MoveButton({
-  entry,
+  ply,
+  move,
   isActive,
   showClassification,
   activeRef,
   onSelect,
 }: {
-  entry: PlyEntry
+  ply: number
+  move: MoveEntry
   isActive: boolean
   showClassification: boolean
   activeRef: RefObject<HTMLButtonElement | null>
   onSelect: (ply: number) => void
 }) {
   const { t } = useI18n()
-  const classification = showClassification ? entry.move.classification : null
+  const classification = showClassification ? move.classification : null
   const classificationLabel = classification
     ? t(CLASSIFICATION_LABEL_KEYS[classification])
     : null
@@ -81,12 +85,10 @@ const MoveButton = memo(function MoveButton({
   return (
     <button
       ref={isActive ? activeRef : undefined}
-      onClick={() => onSelect(entry.ply)}
+      onClick={() => onSelect(ply)}
       title={classificationLabel ?? undefined}
       aria-label={
-        classificationLabel
-          ? `${entry.move.san}, ${classificationLabel}`
-          : undefined
+        classificationLabel ? `${move.san}, ${classificationLabel}` : undefined
       }
       aria-current={isActive ? "step" : undefined}
       className={`flex min-h-6 w-full cursor-pointer items-center gap-1 rounded px-1 text-left pointer-coarse:min-h-11 ${
@@ -104,7 +106,7 @@ const MoveButton = memo(function MoveButton({
             : "transparent",
         }}
       />
-      {entry.move.san}
+      {move.san}
       {classification && CLASSIFICATION_SYMBOLS[classification] ? (
         <span
           aria-hidden="true"
@@ -283,7 +285,8 @@ export function MoveList() {
   const renderCell = (entry: PlyEntry | undefined) =>
     entry ? (
       <MoveButton
-        entry={entry}
+        ply={entry.ply}
+        move={entry.move}
         isActive={
           state.variationIndex === null && state.currentMoveIndex === entry.ply
         }
