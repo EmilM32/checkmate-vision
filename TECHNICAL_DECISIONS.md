@@ -71,3 +71,10 @@
 - Cost: anyone may reuse the code, and whoever distributes a changed version must publish its source under the same license.
 - On an engine upgrade: check that the `v<version>` tag exists in the Stockfish.js repository.
 - Traceability: EMI-360, decided 2026-12-23.
+
+17. The app is hosted on Vercel
+- Why: the start page is rendered on the server, because the language depends on the request, so a plain static host would need code changes. Vercel runs the app as it is and gives every pushed branch its own preview address. The free Hobby plan covers a non-commercial project.
+- How: the project `checkmate-vision` is linked to the GitHub repository. `main` deploys to production, other branches to previews. Settings kept on Vercel, not in the repository: root directory `apps/web`, framework Next.js, Node.js 22 as in `.nvmrc` and CI, functions in Frankfurt (`fra1`).
+- Previews open only after signing in to Vercel, which is the default protection.
+- On a Node.js upgrade: change `.nvmrc`, CI and the Vercel project together.
+- Traceability: EMI-368, decided 2026-12-23.
