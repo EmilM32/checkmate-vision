@@ -1311,6 +1311,45 @@ test.describe("mobile layout", () => {
     expect(overflow).toBeLessThanOrEqual(0)
   })
 
+  test.describe("touch", () => {
+    test.use({
+      viewport: { width: 390, height: 660 },
+      hasTouch: true,
+      isMobile: true,
+    })
+
+    // scrollIntoViewIfNeeded and window.scrollTo also move a page whose
+    // overflow is hidden, so only a real swipe shows that the user can scroll.
+    test("scrolls with a finger", async ({ page }) => {
+      await page.goto("/")
+      const field = page.getByRole("textbox", { name: "Wpisz ruch" })
+      await expect(field).toBeVisible()
+      const box = (await field.boundingBox())!
+      const x = box.x + box.width / 2
+      const y = Math.min(box.y + box.height / 2, 640)
+
+      const client = await page.context().newCDPSession(page)
+      await client.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x, y }],
+      })
+      for (let step = 1; step <= 15; step++) {
+        await client.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x, y: y - step * 20 }],
+        })
+      }
+      await client.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      })
+
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(100)
+    })
+  })
+
   for (const width of [360, 390]) {
     test(`fits every tab on a ${width}px screen`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 })

@@ -62,7 +62,7 @@ export default async function RootLayout({
       lang={locale}
       suppressHydrationWarning
       className={cn(
-        "h-svh overflow-hidden antialiased",
+        "antialiased lg:h-svh lg:overflow-hidden",
         fontMono.variable,
         "font-sans",
         outfit.variable

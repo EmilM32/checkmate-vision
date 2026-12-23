@@ -17,6 +17,11 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 - The browser tab and home-screen icon is the CheckMate Vision king with an
   emerald cross, in place of the default Next.js mark.
 
+### Fixed
+
+- The page scrolls again on phones and other screens narrower than 1024px. The
+  panel under the board was cut off and could not be reached.
+
 ## [1.0.0] - 2026-12-23
 
 ### Added
