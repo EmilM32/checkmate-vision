@@ -29,3 +29,38 @@
 7. `react-chessboard` is patched with pnpm (`patches/`)
 - Why: the library gives every piece `role="button"` and `tabindex="0"` without a name, and has no option for it (checked up to 5.12.4). That is 32 tab stops before the first control and an axe `aria-command-name` violation. The patch drops those attributes from one function, `Draggable`. It also ends the half-working keyboard drag (Space, then arrows in 25px steps), where the side arrows moved through the game at the same time. The patch is tied to version 5.12.1: on an update, check whether the library has an option, or make the patch again.
 - Traceability: EMI-357. Moves without a mouse: EMI-359.
+
+8. Game analysis runs in its own pool of engines
+- Why: one shared worker meant that the live view stopped while a game was analysed, and browsing cancelled the analysis. The live engine now has its own worker. A game goes to a pool with one worker per core, less one for the live engine and the page, and at most four, because more mostly costs memory. Positions are independent, so they can finish in any order. The engine is Stockfish 19 lite, single-threaded: threads did not reach a given depth sooner in our measurements and need cross-origin isolation headers, and the full network is a 99 MB download against about 1.9 MB.
+- Traceability: PRs #7 and #8.
+
+9. Engine results are cached per position and number of lines
+- Why: going back to a position should show its result at once. The key is the FEN without move counters, so the same position reached by another order of moves shares the result. It also holds the number of lines: live analysis asks for three and game analysis for two, and with one slot the board flashed from three lines to two and back. A deeper result is never replaced by a shallower one. The cache keeps 500 positions, drops the least recently used first, and lives in memory only.
+- Trade-off: the counters also decide the 50-move rule, which the cache therefore ignores.
+- Traceability: PR #9.
+
+10. Game analysis has a node budget, not a time limit
+- Why: with 1.5 s per position, depth depended on how busy the computer was. The same game gave accuracies of 88.4 / 72.7 in one run and 97.9 / 84.3 in the next, and moves changed class. Each position now gets 500,000 nodes with a cleared hash, so the result depends only on the position. Two runs then matched exactly, for about 35% more time. Live analysis keeps a depth and time limit (22 or 12 s), because there a quick answer matters more than a repeatable one.
+- Traceability: PR #16.
+
+11. Ratings, accuracy and the chart use the chance to win, not pawns
+- Why: a pawn and a half means little at +9 and a lot at 0.0. Fixed pawn thresholds called the first a mistake, and a chart in pawns flattened even games. The score goes through the Lichess formula to a chance to win from 0 to 100, and a rating is the number of points lost. The thresholds are in `classification.ts` and in the README. The exact score in pawns stays in the chart tooltip, the card and the engine lines.
+- Traceability: PRs #11, #12 and #15.
+
+12. Node.js must be `^22.13.0 || >=24.0.0`, and the install enforces it
+- Why: on an older Node the install worked and `pnpm dev` then failed with an unclear error, because `@tailwindcss/node` calls `require()` on the ESM-only `magic-string`. `eslint-visitor-keys@5` sets the exact lower limit and excludes 23. `engine-strict=true` in `.npmrc` stops `pnpm install` with a message about the version instead. Node 20 is out: it reached end of life in April 2026. CI runs on 22.
+- Traceability: PR #51.
+
+13. A FEN or PGN is checked before it reaches the board or the engine
+- Why: `chess.js` accepts positions that Stockfish crashes on, such as one where the side that just moved is in check. Such a FEN, or a PGN that starts from one, is rejected with its own message and the current game stays. Castling rights or an en passant square that the pieces rule out are a smaller fault that does not crash the engine, so the FEN field removes them and says so.
+- Known gap: that correction covers the FEN field, not the `[FEN]` header of a PGN or older saved sessions.
+- Traceability: PR #53, EMI-347.
+
+14. A saved session is treated as untrusted data
+- Why: localStorage can hold a save from an older version or a damaged one, and one wrong field used to blank the page on every refresh. Each field is checked on load. Settings of the wrong shape go back to defaults, analysis of the wrong shape is cleared, and positions come from replaying the moves, never from the saved FEN. The save is dropped, with a notice, only when the game itself cannot be read. The repaired save is written back once. `SESSION_SCHEMA_VERSION` marks a change in what the data means, and older scores are recalculated instead of being shown wrongly.
+- Traceability: PRs #57, #59 and #73, EMI-350.
+
+15. Moves without a mouse go through a text field in v1.0
+- Why: WCAG 2.1.1 needs a way to play from the keyboard, and decision 7 removed the half-working one. For v1.0 a labelled text field is enough: it is a standard control, takes the notation that players already use, and leaves the arrow keys to stepping through the game. Moving pieces on the board with the keyboard is left for later. Polish piece letters work next to the English ones. A move goes through the same path as a dropped piece, so variations and ratings work the same.
+- Not covered: the field does not read the position out to a screen reader.
+- Traceability: EMI-357, EMI-359.
