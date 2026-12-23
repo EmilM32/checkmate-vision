@@ -1,0 +1,1 @@
+CheckMate Vision: a chessboard with the engine's best moves drawn as arrows

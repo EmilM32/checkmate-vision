@@ -1,4 +1,8 @@
 {
+  "meta": {
+    "title": "CheckMate Vision – analiza partii szachowych",
+    "description": "Darmowa analiza partii szachowych w przeglądarce: ocena Stockfisha, najlepsze ruchy, mapa kontroli pól i wyjaśnienie każdego błędu. Bez konta."
+  },
   "common": {
     "retry": "Spróbuj ponownie",
     "fen": "FEN",

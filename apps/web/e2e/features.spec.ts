@@ -337,3 +337,37 @@ test("help links to the licences and source of the app and the engine", async ({
   expect(license.ok()).toBe(true)
   expect(await license.text()).toContain("GNU GENERAL PUBLIC LICENSE")
 })
+
+for (const [locale, title, ogLocale] of [
+  ["pl-PL", "CheckMate Vision – analiza partii szachowych", "pl_PL"],
+  ["en-US", "CheckMate Vision – chess game analysis", "en_US"],
+] as const) {
+  test.describe(`page for search engines and shared links, ${locale}`, () => {
+    test.use({ locale })
+
+    test("has a title, a public address and a picture", async ({ page }) => {
+      await page.goto("/")
+      const meta = (name: string) =>
+        page
+          .locator(`meta[property="${name}"], meta[name="${name}"]`)
+          .getAttribute("content")
+
+      await expect(page).toHaveTitle(title)
+      expect(await meta("og:title")).toBe(title)
+      expect(await meta("og:locale")).toBe(ogLocale)
+      expect(await meta("og:description")).toBe(await meta("description"))
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        "href",
+        "https://checkmate-vision.vercel.app"
+      )
+      await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
+
+      const image = new URL((await meta("og:image"))!)
+      expect(image.origin).toBe("https://checkmate-vision.vercel.app")
+      // The same file on the tested server.
+      const picture = await page.request.get(image.pathname + image.search)
+      expect(picture.ok()).toBe(true)
+      expect(picture.headers()["content-type"]).toBe("image/png")
+    })
+  })
+}
