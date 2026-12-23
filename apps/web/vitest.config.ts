@@ -1,13 +1,13 @@
-import path from "path"
 import { defineConfig } from "vitest/config"
 
 export default defineConfig({
-  esbuild: {
-    jsx: "automatic",
+  // tsconfig keeps JSX for Next.js, so the tests need it compiled here.
+  oxc: {
+    jsx: { runtime: "automatic" },
   },
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "."),
+      "@": import.meta.dirname,
     },
   },
   test: {
