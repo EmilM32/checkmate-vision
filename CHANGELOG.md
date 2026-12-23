@@ -8,6 +8,9 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ### Added
 
+- Moves by clicking or tapping: a piece first, then the square. The board shows where the
+  piece can go, with a dot on an empty square and a ring on a capture. Another click on
+  the piece, a square it cannot go to or Escape puts it down. Dragging works as before.
 - The project is under the GNU GPL 3.0 (`LICENSE`). "Help" has a section about the app and
   Stockfish, with their licenses and source code, and the engine's license is served next
   to its files.

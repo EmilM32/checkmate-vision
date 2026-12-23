@@ -19,6 +19,8 @@ export async function exportBoardToPng(
   const dataUrl = await toPng(target, {
     cacheBust: true,
     pixelRatio: options?.pixelRatio ?? 2,
+    // A piece being moved is not part of the position.
+    filter: (node) => node.dataset?.exportIgnore === undefined,
   })
 
   downloadDataUrl(
