@@ -63,6 +63,8 @@ export function formatSignedEval(score: EngineScore): string {
     if (score.value === 0) return "#"
     return `M${score.value > 0 ? "+" : ""}${score.value}`
   }
-  const value = score.value / 100
-  return value > 0 ? `+${value.toFixed(1)}` : value.toFixed(1)
+  const label = (score.value / 100).toFixed(1)
+  // A score that rounds to zero carries no sign.
+  if (Number(label) === 0) return "0.0"
+  return score.value > 0 ? `+${label}` : label
 }

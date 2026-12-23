@@ -45,6 +45,7 @@
 
 11. Ratings, accuracy and the chart use the chance to win, not pawns
 - Why: a pawn and a half means little at +9 and a lot at 0.0. Fixed pawn thresholds called the first a mistake, and a chart in pawns flattened even games. The score goes through the Lichess formula to a chance to win from 0 to 100, and a rating is the number of points lost. The thresholds are in `classification.ts` and in the README. The exact score in pawns stays in the chart tooltip, the card and the engine lines.
+- Exception: the engine's own choice is never rated below "best". The scores before and after a move come from two searches, which can disagree in sharp positions, and a drop between them is not the player's mistake. Accuracy still uses the raw scores, as in the Lichess formula.
 - Traceability: PRs #11, #12 and #15.
 
 12. Node.js must be `^22.13.0 || >=24.0.0`, and the install enforces it

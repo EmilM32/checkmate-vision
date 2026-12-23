@@ -106,6 +106,7 @@ export function buildMoveAnalysis({
             scoreAfter,
             playedBy,
             isOnlyLegalMove: countLegalMoves(fenBefore) === 1,
+            isEngineChoice,
             secondBestScore: isEngineChoice
               ? (linesBefore[1]?.score ?? null)
               : null,

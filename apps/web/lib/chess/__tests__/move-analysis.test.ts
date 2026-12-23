@@ -106,6 +106,23 @@ describe("buildMoveAnalysis", () => {
     ).toBe("best")
   })
 
+  it("does not call the engine's own choice a mistake", () => {
+    const evaluation = {
+      fenBefore: AFTER_E4,
+      fenAfter: AFTER_E4_E5,
+      scoreAfter: { type: "cp", value: 316 } as const,
+    }
+
+    expect(
+      buildMoveAnalysis({ ...evaluation, linesBefore: [line(1, -2, "e7e5")] })
+        .classification
+    ).toBe("best")
+    expect(
+      buildMoveAnalysis({ ...evaluation, linesBefore: [line(1, -2, "c7c5")] })
+        .classification
+    ).toBe("blunder")
+  })
+
   it("calls a sound sacrifice brilliant", () => {
     const move = playMoves("e4", "e5", "Nf3", "d6", "Ng5", "h6", "Nxf7")
     expect(

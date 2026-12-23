@@ -6,6 +6,8 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-23
+
 ### Added
 
 - The app is online at https://checkmate-vision.vercel.app. Its title and description are
@@ -28,6 +30,10 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ### Fixed
 
+- A move that is the engine's own choice is never rated below "Best". White's c3+ on
+  move 33 of the sample game was marked as a blunder although the engine recommends it:
+  the searches before and after the move gave different scores.
+- An even position is shown as 0.0, not -0.0 or +0.0.
 - Accessibility, checked against WCAG 2.2 AA with axe in both themes at 1440 and
   390px. The focus ring has at least 3:1 contrast on every control, also on a field
   with an error, where it did not show at all. Move ratings are readable on the
@@ -351,7 +357,9 @@ Expected length, "undefined"`. The pulse had no starting radius, so the
 - Live analysis pauses while the tab is hidden.
 - ESLint ignores the vendored Stockfish build in `public/`.
 
-## [1.0.0] - 2026-04-08
+## [0.9.0] - 2026-04-08
+
+Never released: there is no tag, and this entry was first written as 1.0.0.
 
 ### Added
 

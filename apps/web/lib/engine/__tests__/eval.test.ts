@@ -148,6 +148,12 @@ describe("formatEval", () => {
 })
 
 describe("formatSignedEval", () => {
+  it("shows a score that rounds to zero without a sign", () => {
+    for (const value of [-4, 0, 4]) {
+      expect(formatSignedEval({ type: "cp", value })).toBe("0.0")
+    }
+  })
+
   it("signs centipawns and mates from White's perspective", () => {
     expect(formatSignedEval({ type: "cp", value: 150 })).toBe("+1.5")
     expect(formatSignedEval({ type: "cp", value: -80 })).toBe("-0.8")
