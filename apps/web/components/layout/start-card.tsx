@@ -8,10 +8,8 @@ import { Button } from "@workspace/ui/components/button"
 import { FENInput } from "@/components/inputs/fen-input"
 import { PGNInput } from "@/components/inputs/pgn-input"
 import { useEngine } from "@/hooks/use-engine"
-import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
-import { parsePgn } from "@/lib/chess/fen-pgn"
-import { SAMPLE_GAME_PGN } from "@/lib/chess/sample-game"
+import { useLoadSampleGame } from "@/hooks/use-load-sample-game"
 
 const controlHeight = "h-9 touch-or-narrow:h-11"
 
@@ -22,18 +20,11 @@ type StartCardProps = {
 
 export function StartCard({ fenCorrected, onFenCorrected }: StartCardProps) {
   const { t } = useI18n()
-  const { loadPgnGame } = useGame()
-  const { state: engineState, clearBatchAnalysis } = useEngine()
+  const loadSampleGame = useLoadSampleGame()
+  const { state: engineState } = useEngine()
   const [fenOpen, setFenOpen] = useState(false)
   const fenPanelId = useId()
   const isBatchRunning = engineState.batch.status === "running"
-
-  function handleLoadSample() {
-    const parsed = parsePgn(SAMPLE_GAME_PGN)
-    if (!parsed.ok) return
-    if (!loadPgnGame(parsed.data)) return
-    clearBatchAnalysis()
-  }
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4">
@@ -52,7 +43,7 @@ export function StartCard({ fenCorrected, onFenCorrected }: StartCardProps) {
         variant="outline"
         className={`${controlHeight} w-full`}
         disabled={isBatchRunning}
-        onClick={handleLoadSample}
+        onClick={loadSampleGame}
       >
         {t("start.loadSample")}
       </Button>
