@@ -8,6 +8,9 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ### Added
 
+- The project is under the GNU GPL 3.0 (`LICENSE`). "Help" has a section about the app and
+  Stockfish, with their licenses and source code, and the engine's license is served next
+  to its files.
 - A "Type a move" field next to the board, so a whole game can be played without a
   mouse. Enter plays the move the same way as a dropped piece. Polish piece letters
   (S, G, W, H) work in both languages, and a move that is not legal stays in the field

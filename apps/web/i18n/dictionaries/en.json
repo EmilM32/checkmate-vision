@@ -227,6 +227,16 @@
   "help": {
     "open": "Help: tools and heatmap"
   },
+  "about": {
+    "title": "About and licenses",
+    "app": "Free software under the GNU GPL 3.0. It comes without any warranty.",
+    "appLicense": "App license",
+    "appSource": "App source code",
+    "engine": "The chess engine, also under the GNU GPL 3.0. Built for the browser by the Stockfish.js project.",
+    "engineLicense": "Stockfish license",
+    "engineSource": "Source code of this version",
+    "newTab": "(opens in a new tab)"
+  },
   "theme": {
     "toggle": "Toggle theme",
     "toggleHint": "Light / dark theme (D key)"

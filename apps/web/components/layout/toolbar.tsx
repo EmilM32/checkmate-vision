@@ -27,6 +27,7 @@ import {
 import { Dialog, DropdownMenu } from "radix-ui"
 
 import { HeatmapLegend } from "@/components/board/heatmap-legend"
+import { About } from "@/components/layout/about"
 import { AnalysisLegend } from "@/components/layout/analysis-legend"
 import { useI18n } from "@/hooks/use-i18n"
 import { useUI } from "@/hooks/use-ui"
@@ -207,6 +208,7 @@ export function Toolbar({
         >
           <AnalysisLegend />
           <HeatmapLegend />
+          <About />
         </PopoverContent>
       </Popover>
 

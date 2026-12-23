@@ -227,6 +227,16 @@
   "help": {
     "open": "Pomoc: narzędzia i heatmapa"
   },
+  "about": {
+    "title": "O aplikacji i licencje",
+    "app": "Wolne oprogramowanie na licencji GNU GPL 3.0. Bez żadnej gwarancji.",
+    "appLicense": "Licencja aplikacji",
+    "appSource": "Kod źródłowy aplikacji",
+    "engine": "Silnik szachowy, także na licencji GNU GPL 3.0. Wersję dla przeglądarki przygotował projekt Stockfish.js.",
+    "engineLicense": "Licencja Stockfisha",
+    "engineSource": "Kod źródłowy tej wersji",
+    "newTab": "(otwiera się w nowej karcie)"
+  },
   "theme": {
     "toggle": "Przełącz motyw",
     "toggleHint": "Jasny / ciemny motyw (klawisz D)"

@@ -23,6 +23,7 @@ require a backend.
 8. [Testing and Release Quality Gate](#testing-and-release-quality-gate)
 9. [v1 Scope Constraints](#v1-scope-constraints)
 10. [Project Documentation](#project-documentation)
+11. [License](#license)
 
 ## What This App Is
 
@@ -184,8 +185,8 @@ pnpm --filter web typecheck
 
 ### Stockfish Asset Setup
 
-The web package includes a `postinstall` script that copies Stockfish WASM assets into
-`apps/web/public/stockfish`, so the engine can be loaded at runtime in the browser.
+The web package includes a `postinstall` script that copies Stockfish WASM assets and the
+engine's license into `apps/web/public/stockfish`, so the engine can be loaded at runtime in the browser.
 
 ## Testing and Release Quality Gate
 
@@ -229,3 +230,17 @@ Persistence and privacy boundaries for v1:
 
 Product requirements and design notes (`.docs/`) are kept locally and are not part of the
 repository.
+
+## License
+
+Copyright © 2026 EmilM32
+
+CheckMate Vision is free software: you can use, change and share it under the terms of the
+GNU General Public License, version 3. It comes without any warranty. The full text is in
+[`LICENSE`](LICENSE).
+
+The app includes [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19.0.1, a build of
+the [Stockfish](https://github.com/official-stockfish/Stockfish) engine for the browser,
+also under the GPL 3.0. Its license is served next to the engine files, and "Help" in the
+app links to it and to the
+[source code of that version](https://github.com/nmrugg/stockfish.js/tree/v19.0.1).
