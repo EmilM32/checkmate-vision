@@ -20,6 +20,14 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ### Fixed
 
+- Accessibility, checked against WCAG 2.2 AA with axe in both themes at 1440 and
+  390px. The focus ring has at least 3:1 contrast on every control, also on a field
+  with an error, where it did not show at all. Move ratings are readable on the
+  selected move, and board coordinates on top of a piece.
+- When a button goes away after it is pressed, such as "Load PGN" or "Cancel", the
+  keyboard focus stays in the panel instead of going back to the top of the page.
+- "Help" has a name, scrolls with the keyboard and fits the window at 200% zoom.
+  Screen readers also hear that the game analysis was cancelled or failed.
 - A saved game always comes back in standard notation: a move stored as `e2e4`, or a
   mate stored without `#`, is shown as `e4` and `Qxf7#`.
 - A FEN with castling rights or an en passant square that the pieces rule out loads

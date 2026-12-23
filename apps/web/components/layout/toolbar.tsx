@@ -200,14 +200,19 @@ export function Toolbar({
         <PopoverContent
           side="top"
           align="end"
-          className="max-h-[min(70svh,36rem)] space-y-4 overflow-y-auto"
+          // Long content: focusable, so the keyboard can scroll it.
+          tabIndex={0}
+          aria-label={t("help.open")}
+          className="max-h-[min(70svh,36rem,var(--radix-popover-content-available-height))] space-y-4 overflow-y-auto focus-visible:ring-3 focus-visible:ring-ring"
         >
           <AnalysisLegend />
           <HeatmapLegend />
         </PopoverContent>
       </Popover>
 
-      <DropdownMenu.Root>
+      {/* Not modal: a modal menu hides the page from screen readers but leaves
+          its controls focusable. */}
+      <DropdownMenu.Root modal={false}>
         <DropdownMenu.Trigger asChild>
           <Button
             ref={moreRef}

@@ -22,10 +22,7 @@ export function ThemeToggle({ className }: { className?: string }) {
         <Button
           variant="ghost"
           size="icon"
-          className={cn(
-            "size-7 shrink-0 focus-visible:ring-foreground/80 touch-or-narrow:size-11",
-            className
-          )}
+          className={cn("size-7 shrink-0 touch-or-narrow:size-11", className)}
           aria-label={t("theme.toggle")}
           onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
         >

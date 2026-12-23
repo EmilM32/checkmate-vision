@@ -9,7 +9,7 @@ import { useI18n } from "@/hooks/use-i18n"
 import { useUI } from "@/hooks/use-ui"
 
 const segmentFocus =
-  "outline-none focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-foreground/80"
+  "outline-none focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring"
 
 export function ModeSwitch({ className }: { className?: string }) {
   const { t } = useI18n()

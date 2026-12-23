@@ -70,13 +70,19 @@ const DARK_SQUARE_STYLE: React.CSSProperties = {
 }
 // Theme tokens, so a theme switch repaints the board without JavaScript.
 // Weight stays high so coordinates remain readable under the heatmap tint.
+// The library draws them over the pieces, which reach under the letters on a
+// small board: a halo in the colour of the square keeps them readable there.
+const halo = (color: string) =>
+  Array.from({ length: 4 }, () => `0 0 2px ${color}`).join(", ")
 const COORDINATE_ON_DARK_STYLE: React.CSSProperties = {
   color: "var(--cv-board-coord-on-dark)",
   fontWeight: 600,
+  textShadow: halo("var(--cv-board-dark)"),
 }
 const COORDINATE_ON_LIGHT_STYLE: React.CSSProperties = {
   color: "var(--cv-board-coord-on-light)",
   fontWeight: 600,
+  textShadow: halo("var(--cv-board-light)"),
 }
 
 export function InteractiveChessboard() {
