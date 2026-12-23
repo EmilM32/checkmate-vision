@@ -154,6 +154,9 @@ Expected length, "undefined"`. The pulse had no starting radius, so the
 
 ### Changed
 
+- Vitest 4, happy-dom 21 and newer lint tools, which close every `pnpm audit` finding.
+  All of them were in development tools; `pnpm audit --prod` was clean before.
+- CI uses action versions that run on Node 24.
 - The engine files (about 1.9 MB) download in the background once the page has loaded
   and the browser is idle, so the first score comes quickly on a slow connection too.
   The engine itself still starts only when it is turned on, and nothing is downloaded
@@ -199,7 +202,7 @@ Expected length, "undefined"`. The pulse had no starting radius, so the
 - Node.js must be `^22.13.0 || >=24.0.0` (22 LTS; `.nvmrc` is `22`). Node 20
   is out: it reached end of life in April 2026, and CI does not test it.
   `engine-strict=true` makes `pnpm install` exit with an engines error on Node
-  20, on 22.0–22.12, and on 23. 22.12 is too old for `jsdom@29.1.1` and
+  20, on 22.0–22.12, and on 23. 22.12 is too old for
   `eslint-visitor-keys@5` (`^22.13.0`). The install stops before
   `@tailwindcss/node` can `require()` the ESM-only `magic-string` package and
   fail the dev build.
@@ -225,6 +228,8 @@ Expected length, "undefined"`. The pulse had no starting radius, so the
 
 ### Removed
 
+- Unused `sonner` and `jsdom`. Nothing imported the first, and the tests run on
+  `happy-dom`.
 - Unused `zod` from the UI package, left over from the shadcn template. Nothing in the
   apps or packages imported it, so production dependencies no longer include the
   vulnerable 3.25.76 release.
