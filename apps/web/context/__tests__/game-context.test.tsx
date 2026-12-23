@@ -431,6 +431,65 @@ describe("GameContext", () => {
     })
   })
 
+  describe("steps in the same turn", () => {
+    function loadGame() {
+      const harness = renderGameHarness()
+      const parsed = parsePgn("1. e4 e5 2. Nf3 Nc6 3. Bb5 a6")
+      if (!parsed.ok) throw new Error("PGN parsing failed in test fixture")
+      act(() => {
+        harness.getApi().loadPgnGame(parsed.data)
+      })
+      return harness
+    }
+
+    it("each start from the one before", () => {
+      const harness = loadGame()
+      const { history, initialFen } = harness.getApi().state
+
+      act(() => {
+        const { stepBack } = harness.getApi()
+        for (let step = 0; step < 4; step++) stepBack()
+      })
+      expect(harness.getApi().state.currentMoveIndex).toBe(2)
+      expect(harness.getApi().state.fen).toBe(history[1]!.fen)
+
+      act(() => {
+        const { stepBack, stepForward } = harness.getApi()
+        for (let step = 0; step < 5; step++) stepBack()
+        stepForward()
+        stepForward()
+        stepBack()
+      })
+      expect(harness.getApi().state.currentMoveIndex).toBe(1)
+      expect(harness.getApi().state.fen).toBe(history[0]!.fen)
+
+      act(() => {
+        const { stepBack } = harness.getApi()
+        stepBack()
+        stepBack()
+      })
+      expect(harness.getApi().state.fen).toBe(initialFen)
+    })
+
+    it("keep the same state object when the position does not change", () => {
+      const harness = loadGame()
+      const same = (change: () => void) => {
+        const before = harness.getApi().state
+        act(change)
+        expect(harness.getApi().state).toBe(before)
+      }
+
+      same(() => harness.getApi().stepForward())
+      same(() => harness.getApi().goToEnd())
+      same(() => harness.getApi().goToMove(99))
+      act(() => harness.getApi().goToMove(3))
+      same(() => harness.getApi().goToMove(3))
+      act(() => harness.getApi().goToMove(0))
+      same(() => harness.getApi().stepBack())
+      same(() => harness.getApi().goToMove(-1))
+    })
+  })
+
   it("undo rewinds one move and newGame resets state", () => {
     const harness = renderGameHarness()
 

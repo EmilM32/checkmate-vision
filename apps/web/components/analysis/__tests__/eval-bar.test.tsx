@@ -11,6 +11,7 @@ let uiState = {
 
 let engineState: {
   evaluation: { type: "cp" | "mate"; value: number } | null
+  evaluationTurn?: "w" | "b"
   guessRevealed: boolean
   error: string | null
 } = {
@@ -174,6 +175,35 @@ describe("EvalBar", () => {
       "analysis.checkmate"
     )
   })
+
+  it.each([
+    { mated: "b", next: "w", pct: "99.0" },
+    { mated: "w", next: "b", pct: "1.0" },
+  ] as const)(
+    "keeps a mate on its side when the board moves on ($mated was mated)",
+    ({ mated, next, pct }) => {
+      uiState = { ...uiState, engineEnabled: true }
+      gameState = { turn: mated, fen: "mate" }
+      engineState = {
+        evaluation: { type: "mate", value: 0 },
+        evaluationTurn: mated,
+        guessRevealed: false,
+        error: null,
+      }
+      const { rerender } = renderBar()
+      const shown = () => screen.getByRole("img").getAttribute("data-eval-pct")
+      expect(shown()).toBe(pct)
+
+      // The board has stepped back; the score of the mate is still there.
+      gameState = { turn: next, fen: "before mate" }
+      rerender(<EvalBar />)
+      expect(shown()).toBe(pct)
+
+      engineState = { ...engineState, evaluation: null }
+      rerender(<EvalBar />)
+      expect(shown()).toBe(pct)
+    }
+  )
 
   it("hides the score behind a question mark in guess mode", () => {
     uiState = { ...uiState, engineEnabled: true, guessMode: true }

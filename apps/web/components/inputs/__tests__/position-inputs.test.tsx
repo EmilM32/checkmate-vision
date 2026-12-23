@@ -244,6 +244,20 @@ describe("FEN input", () => {
     )
   })
 
+  it("shows the error in the new language after a switch", async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<FenField />)
+    await user.clear(screen.getByRole("textbox", { name: FEN_NAME.pl }))
+    await user.click(screen.getByRole("button", { name: "Ustaw FEN" }))
+    expect(screen.getByRole("alert").textContent).toBe(
+      "FEN nie może być pusty."
+    )
+
+    localeRef.current = "en"
+    rerender(<FenField />)
+    expect(screen.getByRole("alert").textContent).toBe("FEN cannot be empty.")
+  })
+
   it("announces a position the board refused to set", async () => {
     setPositionFromFen.mockReturnValue(false)
     const user = userEvent.setup()
@@ -358,6 +372,23 @@ describe("PGN input", () => {
     )
     expect(field.getAttribute("aria-describedby")).toBe(alert.id)
     expect(loadPgnGame).not.toHaveBeenCalled()
+  })
+
+  it("shows the error in the new language after a switch", async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<PGNInput />)
+    await user.type(
+      screen.getByRole("textbox", { name: PGN_NAME.pl }),
+      "to nie jest partia"
+    )
+    await user.click(screen.getByRole("button", { name: "Wczytaj PGN" }))
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Nieprawidłowy format PGN."
+    )
+
+    localeRef.current = "en"
+    rerender(<PGNInput />)
+    expect(screen.getByRole("alert").textContent).toBe("Invalid PGN format.")
   })
 
   it("announces a game the board refused to load", async () => {
