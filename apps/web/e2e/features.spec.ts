@@ -313,3 +313,27 @@ test("the export button saves a picture of the board", async ({ page }) => {
   expect(picture.empty).toBe(1)
   expect(picture.rook).toBeGreaterThan(1)
 })
+
+test("help links to the licences and source of the app and the engine", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await button(page, "Pomoc: narzędzia i heatmapa").click()
+  const help = page.getByRole("dialog", { name: "Pomoc: narzędzia i heatmapa" })
+  const href = (name: string) =>
+    help.getByRole("link", { name }).getAttribute("href")
+
+  await expect(help.getByText(/^Stockfish \d+\.\d+\.\d+$/)).toBeVisible()
+  const version = (await help
+    .getByText(/^Stockfish \d/)
+    .textContent())!.replace("Stockfish ", "")
+  expect(await href("Kod źródłowy tej wersji")).toBe(
+    `https://github.com/nmrugg/stockfish.js/tree/v${version}`
+  )
+  expect(await href("Licencja aplikacji")).toMatch(/\/LICENSE$/)
+  expect(await href("Kod źródłowy aplikacji")).toMatch(/\/checkmate-vision$/)
+
+  const license = await page.request.get((await href("Licencja Stockfisha"))!)
+  expect(license.ok()).toBe(true)
+  expect(await license.text()).toContain("GNU GENERAL PUBLIC LICENSE")
+})

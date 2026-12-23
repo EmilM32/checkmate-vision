@@ -64,3 +64,10 @@
 - Why: WCAG 2.1.1 needs a way to play from the keyboard, and decision 7 removed the half-working one. For v1.0 a labelled text field is enough: it is a standard control, takes the notation that players already use, and leaves the arrow keys to stepping through the game. Moving pieces on the board with the keyboard is left for later. Polish piece letters work next to the English ones. A move goes through the same path as a dropped piece, so variations and ratings work the same.
 - Not covered: the field does not read the position out to a screen reader.
 - Traceability: EMI-357, EMI-359.
+
+16. The whole repository is under the GNU GPL 3.0
+- Why: the app serves Stockfish, which is under the GPL 3.0, to every visitor. With one license for everything there is no question whether the app and an engine in a separate worker count as one program. The alternative was a permissive license such as MIT for the app code with the engine marked as GPL, and that would have needed legal advice. The licenses of the other production dependencies (mostly MIT, BSD, ISC and Apache 2.0) allow this.
+- How: `LICENSE` holds the full text and every `package.json` says `GPL-3.0-only`. `copy-stockfish.mjs` publishes the engine's `Copying.txt` next to its files. "Help" shows both licenses and links to the source code of the app and of the exact engine version, which is taken from the installed package, so an upgrade changes the link too.
+- Cost: anyone may reuse the code, and whoever distributes a changed version must publish its source under the same license.
+- On an engine upgrade: check that the `v<version>` tag exists in the Stockfish.js repository.
+- Traceability: EMI-360, decided 2026-12-23.

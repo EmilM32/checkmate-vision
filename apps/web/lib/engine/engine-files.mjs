@@ -9,3 +9,9 @@ export const ENGINE_FLAVOR = "lite-single"
 export function engineFileName(version, extension) {
   return `stockfish-${version}-${ENGINE_FLAVOR}.${extension}`
 }
+
+// Stockfish is under the GPL, so its license is published next to its files.
+/** @param {string} version */
+export function engineLicenseFileName(version) {
+  return `stockfish-${version}-COPYING.txt`
+}
