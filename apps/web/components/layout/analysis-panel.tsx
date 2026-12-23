@@ -1,6 +1,5 @@
 import { useRef, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { DEFAULT_POSITION } from "chess.js"
 import { ChevronDown, ChevronUp, Cpu, Eye, EyeOff, Play } from "lucide-react"
 
 import { Button } from "@workspace/ui/components/button"
@@ -20,6 +19,7 @@ import { ModeSwitch } from "@/components/layout/mode-switch"
 import { StartCard } from "@/components/layout/start-card"
 import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { useUI } from "@/hooks/use-ui"
+import { isEmptyBoard } from "@/lib/chess/game-line"
 
 export function AnalysisPanel() {
   const { t } = useI18n()
@@ -36,8 +36,7 @@ export function AnalysisPanel() {
   useReturnFocus(panelRef)
   // A custom FEN with no moves keeps the import section. Empty start uses the
   // start card instead, so a previous toggle does not stick.
-  const isEmptyStart =
-    state.history.length === 0 && state.initialFen === DEFAULT_POSITION
+  const isEmptyStart = isEmptyBoard(state)
   const [importToggled, setImportToggled] = useState<boolean | null>(null)
   if (isEmptyStart && importToggled !== null) {
     setImportToggled(null)

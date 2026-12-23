@@ -59,6 +59,8 @@ The architecture follows three state layers:
 Loading a game:
 - An empty board opens on a start card: paste a PGN, load the sample game
   (Kasparov – Topalov, 1999) or set a FEN.
+- A link with `/?sample=1` opens the sample game right away. A saved game takes
+  precedence over the link.
 - PGN import reads games set up from a FEN (`[SetUp]`/`[FEN]`), player names, ratings,
   the result and `[%clk]` clock comments.
 - A FEN or PGN the engine could not analyse is rejected with a message, and the position

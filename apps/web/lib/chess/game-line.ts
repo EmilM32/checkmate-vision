@@ -1,4 +1,4 @@
-import { Chess } from "chess.js"
+import { Chess, DEFAULT_POSITION } from "chess.js"
 
 import type { GameState, MoveEntry, Variation } from "@/context/game-context"
 import {
@@ -17,6 +17,13 @@ export type GameLine = {
   meta: GameMeta
   variation: Variation | null
   variationIndex: number | null
+}
+
+/** The standard starting position with no moves: nothing to analyze yet. */
+export function isEmptyBoard(
+  state: Pick<GameState, "history" | "initialFen">
+): boolean {
+  return state.history.length === 0 && state.initialFen === DEFAULT_POSITION
 }
 
 /** The moves leading to the shown position, main line or variation. */

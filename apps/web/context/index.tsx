@@ -7,7 +7,10 @@ import { EngineConnector } from "@/components/analysis/engine-connector"
 import { EngineProvider, useEngineContext } from "@/context/engine-context"
 import { GameProvider, useGameContext } from "@/context/game-context"
 import { UIProvider, useUIContext } from "@/context/ui-context"
+import { useLoadSampleGame } from "@/hooks/use-load-sample-game"
 import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion"
+import { isEmptyBoard } from "@/lib/chess/game-line"
+import { isSampleGameRequested } from "@/lib/chess/sample-game"
 import {
   clearPersistedSession,
   readPersistedSession,
@@ -22,14 +25,21 @@ function SessionPersistenceBridge() {
   const { state: engineState, dispatch: engineDispatch } = useEngineContext()
   const { state: uiState, dispatch: uiDispatch } = useUIContext()
 
+  const loadSampleGame = useLoadSampleGame()
+
   const hasHydratedRef = useRef(false)
 
   useEffect(() => {
     if (hasHydratedRef.current) return
 
     hasHydratedRef.current = true
+    // Read here, not while rendering: the server does not know what is saved.
+    const sampleRequested = isSampleGameRequested(window.location.search)
     const persistedSession = readPersistedSession()
-    if (!persistedSession) return
+    if (!persistedSession) {
+      if (sampleRequested) loadSampleGame()
+      return
+    }
 
     const restored = restoreState(persistedSession.game)
     if (!restored) {
@@ -42,7 +52,13 @@ function SessionPersistenceBridge() {
       type: "ENGINE_RESTORE_STATE",
       payload: persistedSession.engine,
     })
-  }, [restoreState, uiDispatch, engineDispatch])
+
+    // A saved game wins over the link. A saved empty board is not a game:
+    // the autosave writes one on every visit.
+    if (sampleRequested && isEmptyBoard(persistedSession.game)) {
+      loadSampleGame()
+    }
+  }, [restoreState, uiDispatch, engineDispatch, loadSampleGame])
 
   // Depend on the persisted engine fields only: live engine output changes
   // several times a second and would keep postponing the debounced save.

@@ -6,6 +6,12 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ## [Unreleased]
 
+### Added
+
+- `/?sample=1` opens the app on the sample game, through the same code as the
+  start card button. A saved game or custom position wins over the link and is
+  never replaced; a saved empty board does not count as a game.
+
 ## [1.0.0] - 2026-12-23
 
 ### Added

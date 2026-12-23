@@ -1829,6 +1829,95 @@ test.describe("session persistence", () => {
   })
 })
 
+test.describe("sample game link", () => {
+  // The player bar; the start card names the sample without the first name.
+  const whitePlayer = "Kasparov, Garry"
+  const loadSample = "Wczytaj przykładową partię"
+
+  function trackErrors(page: Page) {
+    const errors: string[] = []
+    page.on("pageerror", (error) => errors.push(error.message))
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text())
+    })
+    return errors
+  }
+
+  function savedMoves(page: Page) {
+    return page.evaluate(() => {
+      const raw = localStorage.getItem("checkmate-vision:session")
+      if (!raw) return null
+      const session = JSON.parse(raw) as { game: { history: unknown[] } }
+      return session.game.history.length
+    })
+  }
+
+  test("opens the same game as the start card button", async ({ page }) => {
+    const errors = trackErrors(page)
+    const board = page.getByTestId("board-position")
+
+    await page.goto("/")
+    const emptyFen = await board.getAttribute("data-fen")
+    await page.getByRole("button", { name: loadSample }).click()
+    await expect(board).not.toHaveAttribute("data-fen", emptyFen!)
+    const sampleFen = await board.getAttribute("data-fen")
+
+    // Wait for the save before clearing it, so no later one brings it back.
+    await expect.poll(() => savedMoves(page)).toBeGreaterThan(0)
+    await page.evaluate(() => localStorage.clear())
+    await page.goto("/?sample=1")
+
+    await expect(board).toHaveAttribute("data-fen", sampleFen!)
+    await expect(page.getByText(whitePlayer)).toBeVisible()
+    await expect(page.getByRole("button", { name: loadSample })).toHaveCount(0)
+    expect(errors).toEqual([])
+  })
+
+  test("stays on the start card without the parameter", async ({ page }) => {
+    const errors = trackErrors(page)
+    await page.goto("/")
+
+    // The first autosave runs after the session has been restored.
+    await expect.poll(() => savedMoves(page)).toBe(0)
+    await expect(page.getByRole("button", { name: loadSample })).toBeVisible()
+    await expect(page.getByText(whitePlayer)).toHaveCount(0)
+
+    // That save holds no game, so the link still opens the sample.
+    await page.goto("/?sample=1")
+    await expect(page.getByRole("button", { name: loadSample })).toHaveCount(0)
+    await expect.poll(() => savedMoves(page)).toBeGreaterThan(80)
+    expect(errors).toEqual([])
+  })
+
+  test("does not replace a saved game", async ({ page }) => {
+    const errors = trackErrors(page)
+    await page.goto("/")
+    await page
+      .locator('textarea[placeholder="Wklej PGN..."]:visible')
+      .fill("1. e4 e5 2. Nf3 Nc6")
+    await page.getByRole("button", { name: "Wczytaj PGN" }).click()
+    await expect.poll(() => savedMoves(page)).toBe(4)
+
+    await page.goto("/?sample=1")
+    await expect(
+      page.locator("ol:visible button", { hasText: /^Nc6$/ })
+    ).toBeVisible()
+
+    // A new settings value in storage proves that the autosave ran here.
+    await page.getByRole("button", { name: "Heatmapa", exact: true }).click()
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const raw = localStorage.getItem("checkmate-vision:session")
+          return raw ? JSON.parse(raw).ui.showHeatmap : null
+        })
+      )
+      .toBe(true)
+    expect(await savedMoves(page)).toBe(4)
+    expect(errors).toEqual([])
+  })
+})
+
 test.describe("variations", () => {
   test("a move mid-game starts a variation and keeps the game", async ({
     page,
