@@ -7,12 +7,36 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { I18nProvider } from "@/context/i18n-context"
 import { getDictionary } from "@/i18n/get-dictionary"
 import { resolveRequestLocale } from "@/i18n/resolve-locale"
+import type { Locale } from "@/i18n/config"
+import { SITE_URL } from "@/lib/site"
 import { cn } from "@workspace/ui/lib/utils"
 
-export const metadata: Metadata = {
-  title: "CheckMate Vision",
-  description:
-    "Visual chess analysis in the browser: Stockfish evaluation, candidate lines, board control heatmap and move classification.",
+const OPEN_GRAPH_LOCALES: Record<Locale, string> = {
+  en: "en_US",
+  pl: "pl_PL",
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await resolveRequestLocale()
+  const { title, description } = getDictionary(locale).meta
+
+  return {
+    // Link previews need absolute addresses. They always lead to the public
+    // app, also from a preview deployment, which requires signing in.
+    metadataBase: new URL(SITE_URL),
+    title,
+    description,
+    alternates: { canonical: "/" },
+    openGraph: {
+      type: "website",
+      siteName: "CheckMate Vision",
+      url: "/",
+      locale: OPEN_GRAPH_LOCALES[locale],
+      title,
+      description,
+    },
+    twitter: { card: "summary_large_image" },
+  }
 }
 
 const outfit = Outfit({

@@ -4,6 +4,9 @@ CheckMate Vision is a browser-based chess analysis app focused on visual learnin
 Instead of only showing raw engine text, it explains positions through interactive board
 overlays, evaluation views, move navigation, and game-history analysis.
 
+**Use it at [checkmate-vision.vercel.app](https://checkmate-vision.vercel.app)**, in Polish
+or English, without an account.
+
 The app runs Stockfish (WASM) in the browser worker layer, so core analysis does not
 require a backend.
 

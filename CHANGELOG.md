@@ -8,6 +8,8 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ### Added
 
+- The app is online at https://checkmate-vision.vercel.app. Its title and description are
+  in Polish or English, and a shared link shows a picture of the board.
 - Moves by clicking or tapping: a piece first, then the square. The board shows where the
   piece can go, with a dot on an empty square and a ring on a capture. Another click on
   the piece, a square it cannot go to or Escape puts it down. Dragging works as before.

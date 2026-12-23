@@ -1,4 +1,8 @@
 {
+  "meta": {
+    "title": "CheckMate Vision – chess game analysis",
+    "description": "Free chess game analysis in the browser: Stockfish evaluation, best moves, a board control heatmap and an explanation of every mistake. No account needed."
+  },
   "common": {
     "retry": "Try again",
     "fen": "FEN",

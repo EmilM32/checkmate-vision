@@ -75,6 +75,7 @@
 17. The app is hosted on Vercel
 - Why: the start page is rendered on the server, because the language depends on the request, so a plain static host would need code changes. Vercel runs the app as it is and gives every pushed branch its own preview address. The free Hobby plan covers a non-commercial project.
 - How: the project `checkmate-vision` is linked to the GitHub repository. `main` deploys to production, other branches to previews. Settings kept on Vercel, not in the repository: root directory `apps/web`, framework Next.js, Node.js 22 as in `.nvmrc` and CI, functions in Frankfurt (`fra1`).
+- The public address is `checkmate-vision.vercel.app`, kept in `lib/site.ts`. Search engines may index it. A crawler that names no language gets the Polish page. A later move to an own domain changes that file and the README, and games saved in the browser stay at the old address.
 - Previews open only after signing in to Vercel, which is the default protection.
 - On a Node.js upgrade: change `.nvmrc`, CI and the Vercel project together.
-- Traceability: EMI-368, decided 2026-12-23.
+- Traceability: EMI-368 and EMI-361, decided 2026-12-23.
