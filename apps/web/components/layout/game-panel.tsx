@@ -9,7 +9,7 @@ import {
 } from "@workspace/ui/components/card"
 
 import { LazyEvalChart } from "@/components/analysis/lazy-eval-chart"
-import { MoveList } from "@/components/analysis/move-list"
+import { MovesSection } from "@/components/analysis/moves-section"
 import { useI18n } from "@/hooks/use-i18n"
 import { useUI } from "@/hooks/use-ui"
 
@@ -48,7 +48,7 @@ export function GamePanel() {
           ) : null}
         </AnimatePresence>
         <div className="min-h-0 flex-1">
-          <MoveList />
+          <MovesSection />
         </div>
       </CardContent>
     </Card>

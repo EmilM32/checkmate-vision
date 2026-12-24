@@ -216,7 +216,15 @@ test("the exported picture leaves the picked-up piece out", async ({
   await openBoard(page)
   const exportPicture = async () => {
     const download = page.waitForEvent("download")
-    await page.getByRole("button", { name: "Eksport", exact: true }).click()
+    // The last menu fades out first.
+    await expect(page.getByRole("menu")).toHaveCount(0)
+    await page
+      .getByRole("button", { name: "Więcej opcji" })
+      .filter({ visible: true })
+      .click()
+    await page
+      .getByRole("menuitem", { name: "Pobierz obraz szachownicy" })
+      .click()
     const path = await (await download).path()
     return readFile(path)
   }

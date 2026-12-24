@@ -138,13 +138,17 @@ function sanitizeElo(value: unknown): string | null {
 
 function sanitizeMeta(value: unknown): GameState["meta"] {
   const source = isRecord(value) ? value : {}
-  return {
+  return omitUndefined({
     white: sanitizeString(source.white),
     black: sanitizeString(source.black),
     whiteElo: sanitizeElo(source.whiteElo),
     blackElo: sanitizeElo(source.blackElo),
     result: sanitizeString(source.result),
-  }
+    event: sanitizeString(source.event) ?? undefined,
+    site: sanitizeString(source.site) ?? undefined,
+    date: sanitizeString(source.date) ?? undefined,
+    round: sanitizeString(source.round) ?? undefined,
+  })
 }
 
 function isScoreType(

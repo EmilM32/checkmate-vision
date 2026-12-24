@@ -277,7 +277,7 @@ for (const width of [360, 390, 430]) {
         .filter((box) => box.width > 0)
         .map((box) => Math.round(box.top))
     )
-    expect(tops).toHaveLength(6)
+    expect(tops).toHaveLength(5)
     expect(new Set(tops).size).toBe(1)
     await expect(button(page, "Netto")).toHaveCount(0)
   })
@@ -386,19 +386,23 @@ test("below 1024 px the chart is only in its tab", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(charts).toHaveCount(0)
   await expect(button(page, "Wykres")).toHaveCount(0)
-  await expect(button(page, "Eksport")).toBeVisible()
+  await expect(button(page, "Strzałki")).toBeVisible()
 
   await page.getByRole("tab", { name: "Wykres" }).click()
   await expect(charts).toHaveCount(1)
 })
 
-test("the export button saves a picture of the board", async ({ page }) => {
+test("the menu saves a picture of the board", async ({ page }) => {
   await page.goto("/")
   await expect(board(page).locator("[data-piece]")).toHaveCount(32)
   const size = (await board(page).boundingBox())!
 
   const saved = page.waitForEvent("download")
-  await button(page, "Eksport").click()
+  await expect(button(page, "Pobierz obraz szachownicy")).toHaveCount(0)
+  await button(page, "Więcej opcji").click()
+  await page
+    .getByRole("menuitem", { name: "Pobierz obraz szachownicy" })
+    .click()
   const download = await saved
   expect(download.suggestedFilename()).toMatch(/^checkmate-board-\d+\.png$/)
 
@@ -499,5 +503,42 @@ for (const [locale, title, ogLocale] of [
       expect(picture.ok()).toBe(true)
       expect(picture.headers()["content-type"]).toBe("image/png")
     })
+  })
+}
+
+for (const width of [390, 1100, 1440]) {
+  test(`copies the position and the game at ${width} px`, async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"])
+    await page.setViewportSize({ width, height: 844 })
+    const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+    await page.goto("/")
+    await expect(button(page, "Kopiuj FEN")).toHaveCount(0)
+
+    await button(page, "Wczytaj przykładową partię").click()
+    await button(page, "Pierwszy ruch").click()
+    if (width < 1024) await page.getByRole("tab", { name: "Ruchy" }).click()
+
+    // The position on the board, not the end of the game.
+    await button(page, "Kopiuj FEN").click()
+    await expect(
+      page.getByText("Skopiowano", { exact: true }).filter({ visible: true })
+    ).toHaveCount(1)
+    expect(await clipboard()).toBe(START_FEN)
+
+    await button(page, "Kopiuj PGN").click()
+    await expect.poll(clipboard).toContain('[Event "Hoogovens"]')
+    const pgn = await clipboard()
+    expect(pgn).toContain("44. Qa7 1-0")
+
+    // The copied game loads back.
+    if (width < 1024) await page.getByRole("tab", { name: "Analiza" }).click()
+    await button(page, "Importuj partię").click()
+    await loadPgn(page, pgn)
+    if (width < 1024) await page.getByRole("tab", { name: "Ruchy" }).click()
+    await expect(moves(page)).toHaveCount(SAMPLE_PLIES)
+    await expect(moves(page).last()).toHaveAttribute("aria-current", "step")
   })
 }
