@@ -948,7 +948,13 @@ test.describe("code loaded on first use", () => {
       await expect(heatmap).toBeVisible()
       expect(await board.boundingBox()).toEqual(before)
 
-      await button(page, "Wykres").click()
+      // A phone has the chart in a tab, a wide screen behind a button.
+      const phone = width < 1024
+      await (
+        phone
+          ? page.getByRole("tab", { name: "Wykres" })
+          : button(page, "Wykres")
+      ).click()
       await expect.poll(() => requested.has("chart")).toBe(true)
       const skeleton = page
         .locator(".h-36 [data-slot=skeleton]")
@@ -959,6 +965,12 @@ test.describe("code loaded on first use", () => {
       await expect
         .poll(() => frame.evaluate((node) => node.parentElement!.clientHeight))
         .toBe(144)
+      if (phone) {
+        await expect(page.getByTestId("mobile-tab-panel")).toHaveCSS(
+          "transform",
+          "none"
+        )
+      }
       const waiting = await frame.boundingBox()
       expect(await board.boundingBox()).toEqual(before)
       control.release()

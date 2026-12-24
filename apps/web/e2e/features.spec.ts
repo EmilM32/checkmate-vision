@@ -285,18 +285,21 @@ for (const width of [360, 390, 430]) {
   })
 }
 
-test("on a phone the export is in the more options menu", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
+test("below 1024 px the chart is only in its tab", async ({ page }) => {
+  const charts = page.locator(".recharts-surface").filter({ visible: true })
+  await page.setViewportSize({ width: 1024, height: 844 })
   await page.goto("/")
-  await expect(board(page).locator("[data-piece]")).toHaveCount(32)
-  await expect(button(page, "Eksport")).toHaveCount(0)
+  await button(page, "Wykres").click()
+  await expect(charts).toHaveCount(1)
 
-  await button(page, "Więcej opcji").click()
-  const saved = page.waitForEvent("download")
-  await page.getByRole("menuitem", { name: "Eksport" }).click()
-  expect((await saved).suggestedFilename()).toMatch(
-    /^checkmate-board-\d+\.png$/
-  )
+  // The chart stays switched on when the window gets narrower.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(charts).toHaveCount(0)
+  await expect(button(page, "Wykres")).toHaveCount(0)
+  await expect(button(page, "Eksport")).toBeVisible()
+
+  await page.getByRole("tab", { name: "Wykres" }).click()
+  await expect(charts).toHaveCount(1)
 })
 
 test("the export button saves a picture of the board", async ({ page }) => {
