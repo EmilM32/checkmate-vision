@@ -216,6 +216,37 @@
     "b": "Bishop",
     "n": "Knight"
   },
+  "captured": {
+    "white": "Captured by White: {{count}} ({{pieces}})",
+    "black": "Captured by Black: {{count}} ({{pieces}})",
+    "pieces": {
+      "q": {
+        "one": "queen",
+        "few": "queens",
+        "many": "queens"
+      },
+      "r": {
+        "one": "rook",
+        "few": "rooks",
+        "many": "rooks"
+      },
+      "b": {
+        "one": "bishop",
+        "few": "bishops",
+        "many": "bishops"
+      },
+      "n": {
+        "one": "knight",
+        "few": "knights",
+        "many": "knights"
+      },
+      "p": {
+        "one": "pawn",
+        "few": "pawns",
+        "many": "pawns"
+      }
+    }
+  },
   "navigation": {
     "first": "First move",
     "previous": "Previous move",

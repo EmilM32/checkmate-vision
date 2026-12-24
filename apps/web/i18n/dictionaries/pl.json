@@ -216,6 +216,37 @@
     "b": "Goniec",
     "n": "Skoczek"
   },
+  "captured": {
+    "white": "Zbite przez białe: {{count}} ({{pieces}})",
+    "black": "Zbite przez czarne: {{count}} ({{pieces}})",
+    "pieces": {
+      "q": {
+        "one": "hetman",
+        "few": "hetmany",
+        "many": "hetmanów"
+      },
+      "r": {
+        "one": "wieża",
+        "few": "wieże",
+        "many": "wież"
+      },
+      "b": {
+        "one": "goniec",
+        "few": "gońce",
+        "many": "gońców"
+      },
+      "n": {
+        "one": "skoczek",
+        "few": "skoczki",
+        "many": "skoczków"
+      },
+      "p": {
+        "one": "pionek",
+        "few": "pionki",
+        "many": "pionków"
+      }
+    }
+  },
   "navigation": {
     "first": "Pierwszy ruch",
     "previous": "Poprzedni ruch",

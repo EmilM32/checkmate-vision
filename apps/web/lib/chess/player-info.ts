@@ -3,7 +3,7 @@ import type { PieceSymbol } from "chess.js"
 import type { MoveEntry } from "@/context/game-context"
 import { getMoveNumbering, getPlyColor } from "@/lib/chess/move-numbering"
 
-type CapturablePiece = Exclude<PieceSymbol, "k">
+export type CapturablePiece = Exclude<PieceSymbol, "k">
 type Side = "white" | "black"
 
 const START_COUNTS: Record<CapturablePiece, number> = {
@@ -24,9 +24,13 @@ const PIECE_VALUES: Record<CapturablePiece, number> = {
 
 const CAPTURE_ORDER: CapturablePiece[] = ["q", "r", "b", "n", "p"]
 
+type PieceCounts = Record<CapturablePiece, number>
+
+export type CapturedGroup = { piece: CapturablePiece; count: number }
+
 export type SideMaterial = {
-  // Opponent pieces missing from the board, most valuable first.
-  captured: CapturablePiece[]
+  // Opponent pieces this side has captured, most valuable first.
+  captured: CapturedGroup[]
   // Material lead in pawns; 0 for the side that is not ahead.
   advantage: number
 }
@@ -35,7 +39,7 @@ function countPieces(fen: string) {
   const counts = {
     white: { q: 0, r: 0, b: 0, n: 0, p: 0 },
     black: { q: 0, r: 0, b: 0, n: 0, p: 0 },
-  } satisfies Record<Side, Record<CapturablePiece, number>>
+  } satisfies Record<Side, PieceCounts>
 
   for (const char of fen.split(" ")[0] ?? "") {
     const type = char.toLowerCase() as CapturablePiece
@@ -46,28 +50,69 @@ function countPieces(fen: string) {
   return counts
 }
 
-export function getMaterialSummary(fen: string): Record<Side, SideMaterial> {
-  const counts = countPieces(fen)
+// Pieces of one side missing from a position without a known past. Extra
+// queens, rooks, bishops and knights must be promoted pawns, so those pawns
+// were not captured.
+function countMissing(counts: PieceCounts): PieceCounts {
+  const missing = { q: 0, r: 0, b: 0, n: 0, p: 0 }
+  let promoted = 0
+
+  for (const type of CAPTURE_ORDER) {
+    const difference = START_COUNTS[type] - counts[type]
+    missing[type] = Math.max(0, difference)
+    if (type !== "p") promoted += Math.max(0, -difference)
+  }
+  missing.p = Math.max(0, missing.p - promoted)
+
+  return missing
+}
+
+/**
+ * Captures and material lead after `line`, the moves played from
+ * `initialFen`. Captures on the line are counted exactly; the ones before a
+ * set-up position can only be estimated from the pieces it lacks.
+ */
+export function getMaterialSummary(
+  initialFen: string,
+  line: Pick<MoveEntry, "fen">[]
+): Record<Side, SideMaterial> {
+  let counts = countPieces(initialFen)
+  const lost = {
+    white: countMissing(counts.white),
+    black: countMissing(counts.black),
+  }
+  let mover: Side = initialFen.split(" ")[1] === "b" ? "black" : "white"
+
+  for (const { fen } of line) {
+    const next = countPieces(fen)
+    // Only the opponent can lose a piece to a move. The mover's own counts
+    // change on a promotion, which is not a capture.
+    const opponent = mover === "white" ? "black" : "white"
+    for (const type of CAPTURE_ORDER) {
+      lost[opponent][type] += Math.max(
+        0,
+        counts[opponent][type] - next[opponent][type]
+      )
+    }
+    counts = next
+    mover = opponent
+  }
 
   const materialOf = (side: Side) =>
     CAPTURE_ORDER.reduce(
       (sum, type) => sum + counts[side][type] * PIECE_VALUES[type],
       0
     )
-  // Promotions can leave more pieces than at the start; never count those
-  // as captures.
-  const capturedFrom = (side: Side) =>
-    CAPTURE_ORDER.flatMap((type) =>
-      Array<CapturablePiece>(
-        Math.max(0, START_COUNTS[type] - counts[side][type])
-      ).fill(type)
-    )
-
+  const groupsOf = (pieces: PieceCounts) =>
+    CAPTURE_ORDER.filter((piece) => pieces[piece] > 0).map((piece) => ({
+      piece,
+      count: pieces[piece],
+    }))
   const lead = materialOf("white") - materialOf("black")
 
   return {
-    white: { captured: capturedFrom("black"), advantage: Math.max(0, lead) },
-    black: { captured: capturedFrom("white"), advantage: Math.max(0, -lead) },
+    white: { captured: groupsOf(lost.black), advantage: Math.max(0, lead) },
+    black: { captured: groupsOf(lost.white), advantage: Math.max(0, -lead) },
   }
 }
 
