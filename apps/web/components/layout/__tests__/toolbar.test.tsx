@@ -60,6 +60,9 @@ vi.mock("@/hooks/use-i18n", () => ({
         "language.pl": "Polski",
         "language.en": "English",
         "toolbar.more": "More options",
+        "toolbar.practiceMode": "Practice mode",
+        "toolbar.moveInput": "Move field",
+        "heatmap.modeSplitMenu": "Split, e.g. 3:1",
         "heatmap.modeNetShort": "NET",
         "heatmap.modeSplitShort": "SPLIT",
         "heatmap.modeToggle": "Switch heatmap mode",
@@ -70,12 +73,32 @@ vi.mock("@/hooks/use-i18n", () => ({
   }),
 }))
 
-function renderToolbar() {
+const onMoveInputOpenChange = vi.fn()
+
+function renderToolbar({ compact = false } = {}) {
   render(
     <TooltipProvider>
-      <Toolbar onExport={vi.fn()} onNewAnalysis={vi.fn()} />
+      <Toolbar
+        onExport={vi.fn()}
+        onNewAnalysis={vi.fn()}
+        compact={
+          compact
+            ? {
+                moveInputOpen: false,
+                onMoveInputOpenChange,
+                moveInputRef: { current: null },
+              }
+            : undefined
+        }
+      />
     </TooltipProvider>
   )
+}
+
+function openMenu() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "More options" }), {
+    key: "Enter",
+  })
 }
 
 describe("Toolbar", () => {
@@ -88,6 +111,7 @@ describe("Toolbar", () => {
     revealAnalysis.mockReset()
     concealAnalysis.mockReset()
     setLocale.mockReset()
+    onMoveInputOpenChange.mockReset()
     uiState = {
       showHeatmap: true,
       heatmapMode: "net",
@@ -148,5 +172,51 @@ describe("Toolbar", () => {
     renderToolbar()
 
     expect(screen.queryByRole("button", { name: "NET" })).toBeNull()
+  })
+
+  it("keeps the page controls out of the wide menu", () => {
+    renderToolbar()
+    openMenu()
+
+    expect(screen.queryByRole("menuitemcheckbox")).toBeNull()
+    expect(screen.queryByRole("group", { name: "Heatmap" })).toBeNull()
+  })
+
+  it("has the heatmap mode in the compact menu, not in the row", () => {
+    renderToolbar({ compact: true })
+    expect(screen.queryByRole("button", { name: "NET" })).toBeNull()
+
+    openMenu()
+    fireEvent.click(
+      screen.getByRole("menuitemradio", { name: "Split, e.g. 3:1" })
+    )
+
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith({
+      type: "UI_SET_HEATMAP_MODE",
+      payload: "split",
+    })
+  })
+
+  it("starts practice from the compact menu with the answers hidden", () => {
+    renderToolbar({ compact: true })
+    openMenu()
+    fireEvent.click(
+      screen.getByRole("menuitemcheckbox", { name: "Practice mode" })
+    )
+
+    expect(concealAnalysis).toHaveBeenCalledOnce()
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith({
+      type: "UI_TOGGLE_GUESS_MODE",
+    })
+  })
+
+  it("opens the move field from the compact menu", () => {
+    renderToolbar({ compact: true })
+    openMenu()
+    fireEvent.click(
+      screen.getByRole("menuitemcheckbox", { name: "Move field" })
+    )
+
+    expect(onMoveInputOpenChange).toHaveBeenCalledExactlyOnceWith(true)
   })
 })

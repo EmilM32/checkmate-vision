@@ -26,6 +26,8 @@
     "export": "Eksport",
     "flip": "Obróć",
     "more": "Więcej opcji",
+    "practiceMode": "Tryb ćwiczenia",
+    "moveInput": "Pole „Wpisz ruch”",
     "newAnalysis": "Nowa analiza"
   },
   "newAnalysisDialog": {
@@ -40,6 +42,8 @@
     "modeSplit": "Kontrola osobno",
     "modeNetShort": "Netto",
     "modeSplitShort": "Osobno",
+    "modeNetMenu": "Netto, np. +2",
+    "modeSplitMenu": "Osobno, np. 3:1",
     "modeToggle": "Przełącz tryb heatmapy",
     "netHint": "Etykieta z plusem lub minusem pokazuje przewagę kontroli pola.",
     "splitHint": "Etykiety pokazują liczbę nacisków białych i czarnych w formacie białe:czarne.",
@@ -255,7 +259,7 @@
   },
   "moveInput": {
     "label": "Wpisz ruch",
-    "placeholder": "np. Nf3, e4, O-O",
+    "placeholder": "np. Sf3, e4, O-O",
     "illegal": "Nie można zagrać {{move}} w tej pozycji",
     "promotion": "Dopisz figurę promocji, np. {{move}}=H"
   },

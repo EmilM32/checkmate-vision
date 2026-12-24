@@ -4,26 +4,17 @@ import { useRef, type KeyboardEvent } from "react"
 
 import { cn } from "@workspace/ui/lib/utils"
 
-import { useEngine } from "@/hooks/use-engine"
 import { useI18n } from "@/hooks/use-i18n"
-import { useUI } from "@/hooks/use-ui"
+import { usePracticeMode } from "@/hooks/use-practice-mode"
 
 const segmentFocus =
   "outline-none focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring"
 
 export function ModeSwitch({ className }: { className?: string }) {
   const { t } = useI18n()
-  const { state: uiState, dispatch } = useUI()
-  const { concealAnalysis } = useEngine()
+  const { practice, setPractice } = usePracticeMode()
   const analysisRef = useRef<HTMLButtonElement>(null)
   const practiceRef = useRef<HTMLButtonElement>(null)
-  const practice = uiState.guessMode
-
-  function select(next: boolean) {
-    if (next === practice) return
-    if (next) concealAnalysis()
-    dispatch({ type: "UI_TOGGLE_GUESS_MODE" })
-  }
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     if (
@@ -36,7 +27,7 @@ export function ModeSwitch({ className }: { className?: string }) {
     }
     event.preventDefault()
     const next = !practice
-    select(next)
+    setPractice(next)
     ;(next ? practiceRef : analysisRef).current?.focus()
   }
 
@@ -62,7 +53,7 @@ export function ModeSwitch({ className }: { className?: string }) {
         role="radio"
         aria-checked={!practice}
         tabIndex={practice ? -1 : 0}
-        onClick={() => select(false)}
+        onClick={() => setPractice(false)}
         onKeyDown={onKeyDown}
         className={cn(
           "relative z-10 h-full rounded-md px-1 text-xs lg:px-2 lg:text-sm",
@@ -80,7 +71,7 @@ export function ModeSwitch({ className }: { className?: string }) {
         role="radio"
         aria-checked={practice}
         tabIndex={practice ? 0 : -1}
-        onClick={() => select(true)}
+        onClick={() => setPractice(true)}
         onKeyDown={onKeyDown}
         className={cn(
           "relative z-10 h-full rounded-md px-1 text-xs lg:px-2 lg:text-sm",

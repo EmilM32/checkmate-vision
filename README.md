@@ -68,7 +68,8 @@ Loading a game:
 
 Playing and browsing:
 - Play moves by clicking or tapping a piece and then a square, by dragging a piece, or in
-  the "Type a move" field (`Nf3`, `O-O`, `e8=Q`).
+  the "Type a move" field (`Nf3`, `O-O`, `e8=Q`). On a phone the field is opened from the
+  "more options" menu.
 - A move played in the middle of a game opens a variation, so the game itself is never
   overwritten. "Back to the game" returns to it. One variation is kept at a time.
 - Player bars show names, ratings, clocks, the number of captured pieces of each kind
@@ -101,6 +102,7 @@ Practice mode:
 - Hides the evaluation, arrows and lines, so you can look for the move first.
 - With the engine on, play your own move in the game and press "Reveal": the move is rated
   like the moves of the game, next to the engine's choice.
+- On a phone the mode is switched in the "more options" menu.
 
 Also:
 - The game, the variation and the settings survive a refresh (localStorage).

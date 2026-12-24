@@ -268,22 +268,112 @@ for (const width of [360, 390, 430]) {
   }) => {
     await page.setViewportSize({ width, height: 844 })
     await page.goto("/")
-    await button(page, "Heatmapa").click()
+    const toggle = button(page, "Heatmapa")
+    await toggle.click()
 
-    for (const mode of ["Netto", "Osobno"]) {
-      const toggle = button(page, mode)
-      const tops = await toggle.evaluate((node) =>
-        [...node.parentElement!.children]
-          .map((child) => child.getBoundingClientRect())
-          .filter((box) => box.width > 0)
-          .map((box) => Math.round(box.top))
-      )
-      expect(tops).toHaveLength(7)
-      expect(new Set(tops).size).toBe(1)
-      await toggle.click()
-    }
+    const tops = await toggle.evaluate((node) =>
+      [...node.parentElement!.children]
+        .map((child) => child.getBoundingClientRect())
+        .filter((box) => box.width > 0)
+        .map((box) => Math.round(box.top))
+    )
+    expect(tops).toHaveLength(6)
+    expect(new Set(tops).size).toBe(1)
+    await expect(button(page, "Netto")).toHaveCount(0)
   })
 }
+
+test.describe("the phone menu", () => {
+  test.use({
+    viewport: { width: 390, height: 664 },
+    hasTouch: true,
+    isMobile: true,
+  })
+
+  const openMenu = async (page: Page) => {
+    // The last menu fades out first.
+    await expect(page.getByRole("menu")).toHaveCount(0)
+    await button(page, "Więcej opcji").tap()
+    await expect(page.getByRole("menu")).toBeVisible()
+  }
+
+  test("switches practice, and the header names it", async ({ page }) => {
+    await page.goto("/")
+    const badge = page.getByTestId("practice-badge")
+    const practice = page.getByRole("menuitemcheckbox", {
+      name: "Tryb ćwiczenia",
+    })
+    await expect(
+      page.getByRole("radio", { name: "Ćwiczenie" }).filter({ visible: true })
+    ).toHaveCount(0)
+    await expect(badge).toHaveCount(0)
+
+    await openMenu(page)
+    await expect(practice).not.toBeChecked()
+    await practice.tap()
+    await expect(badge).toHaveText("Ćwiczenie")
+    await expect(button(page, "Odkryj")).toBeVisible()
+
+    // Revealed answers are hidden again in the next practice.
+    await button(page, "Odkryj").tap()
+    await expect(button(page, "Ukryj")).toBeVisible()
+    for (const count of [0, 1]) {
+      await openMenu(page)
+      await practice.tap()
+      await expect(badge).toHaveCount(count)
+    }
+    await expect(button(page, "Odkryj")).toBeVisible()
+  })
+
+  test("chooses the heatmap labels while the heatmap is on", async ({
+    page,
+  }) => {
+    await page.goto("/")
+    const modes = page.getByRole("group", { name: "Heatmapa" })
+    const split = modes.getByRole("menuitemradio", { name: "Osobno, np. 3:1" })
+    await openMenu(page)
+    await expect(modes).toHaveCount(0)
+    await page.keyboard.press("Escape")
+
+    await button(page, "Heatmapa").tap()
+    const heatmap = page.locator(".board-overlay-heatmap")
+    await expect(heatmap).toContainText("+")
+    await openMenu(page)
+    await split.tap()
+    await expect(heatmap).toContainText(":")
+    await expect(heatmap).not.toContainText("+")
+
+    await openMenu(page)
+    await expect(split).toBeChecked()
+    const menu = (await page.getByRole("menu").boundingBox())!
+    expect(menu.y).toBeGreaterThanOrEqual(0)
+    expect(menu.y + menu.height).toBeLessThanOrEqual(664)
+  })
+
+  test("opens the move field with the focus in it, and closes it", async ({
+    page,
+  }) => {
+    await page.goto("/")
+    const field = page.getByRole("textbox", { name: "Wpisz ruch" })
+    const item = page.getByRole("menuitemcheckbox", { name: /Wpisz ruch/ })
+    await expect(field).toHaveCount(0)
+
+    await openMenu(page)
+    await item.tap()
+    await expect(field).toBeFocused()
+    await page.keyboard.type("Sf3")
+    await page.keyboard.press("Enter")
+    await expect(
+      board(page).locator('[data-square="f3"] [data-piece="wN"]')
+    ).toBeVisible()
+
+    await openMenu(page)
+    await expect(item).toBeChecked()
+    await item.tap()
+    await expect(field).toHaveCount(0)
+    await expect(button(page, "Więcej opcji")).toBeFocused()
+  })
+})
 
 test("below 1024 px the chart is only in its tab", async ({ page }) => {
   const charts = page.locator(".recharts-surface").filter({ visible: true })

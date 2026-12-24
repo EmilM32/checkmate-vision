@@ -72,6 +72,9 @@ export function MainLayout() {
   const { t } = useI18n()
   const [mobileTab, setMobileTab] = useState<MobileTab>("analysis")
   const boardExportRef = useRef<HTMLElement>(null)
+  // Below lg moves are tapped on the board, so the field is opened on demand.
+  const [moveInputOpen, setMoveInputOpen] = useState(false)
+  const moveInputRef = useRef<HTMLInputElement>(null)
 
   const { state: gameState, newGame } = useGame()
   useBoardKeyboard()
@@ -181,8 +184,18 @@ export function MainLayout() {
                   onExport={handleExport}
                   onNewAnalysis={handleNewAnalysis}
                   confirmNewAnalysis={confirmNewAnalysis}
+                  compact={{
+                    moveInputOpen,
+                    onMoveInputOpenChange: setMoveInputOpen,
+                    moveInputRef,
+                  }}
                 />
-                <MoveInput className="w-full max-w-sm" />
+                {moveInputOpen ? (
+                  <MoveInput
+                    className="w-full max-w-sm"
+                    inputRef={moveInputRef}
+                  />
+                ) : null}
               </div>
 
               {/* From lg to xl; below lg the chart is in its tab, and from xl

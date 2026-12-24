@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState } from "react"
+import { useId, useState, type Ref } from "react"
 import { Input } from "@workspace/ui/components/input"
 import { cn } from "@workspace/ui/lib/utils"
 
@@ -12,7 +12,13 @@ type MoveError = { fen: string; key: string; move: string }
 
 // Plays a typed move the same way as a dropped piece, so the whole game works
 // without a mouse.
-export function MoveInput({ className }: { className?: string }) {
+export function MoveInput({
+  className,
+  inputRef,
+}: {
+  className?: string
+  inputRef?: Ref<HTMLInputElement>
+}) {
   const { t } = useI18n()
   const { state, makeMove } = useGame()
   const [value, setValue] = useState("")
@@ -52,6 +58,7 @@ export function MoveInput({ className }: { className?: string }) {
           {t("moveInput.label")}
         </label>
         <Input
+          ref={inputRef}
           id={fieldId}
           value={value}
           onChange={(event) => {

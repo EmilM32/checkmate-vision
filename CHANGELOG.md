@@ -18,6 +18,11 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
   repeated pieces share one icon with a count, such as "×2". A tooltip and screen readers
   give the total and the names. On a narrow screen the rating and then the name make room
   for them.
+- Below 1024px the Analysis/Practice switch, the "Net/Split" heatmap labels and the "Type a
+  move" field are in the "more options" menu, so the header, the toolbar and the first
+  screen have more room. The header says "Practice" while that mode is on. Wider screens
+  keep all three on the page.
+- The example in the Polish "Type a move" field uses Polish piece letters ("Sf3").
 - The browser tab and home-screen icon is the CheckMate Vision king with an
   emerald cross, in place of the default Next.js mark.
 
