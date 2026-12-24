@@ -106,7 +106,8 @@ Practice mode:
 
 Also:
 - The game, the variation and the settings survive a refresh (localStorage).
-- Export the board as a PNG picture.
+- Copy the shown position as FEN or the whole game as PGN, under the move list.
+- Download the board as a PNG picture from the "more options" menu.
 - Polish and English interface, light and dark theme, phone and desktop layouts.
 
 ## Tech Stack and Architecture

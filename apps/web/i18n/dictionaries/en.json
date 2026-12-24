@@ -23,12 +23,22 @@
     "guess": "Practice",
     "chart": "Chart",
     "engine": "Engine",
-    "export": "Export",
+    "export": "Download board image",
     "flip": "Flip",
     "more": "More options",
     "practiceMode": "Practice mode",
     "moveInput": "“Type a move” field",
     "newAnalysis": "New analysis"
+  },
+  "copy": {
+    "fen": "Copy FEN",
+    "pgn": "Copy PGN",
+    "fenHint": "Copy the position on the board (FEN)",
+    "pgnHint": "Copy the whole game (PGN)",
+    "done": "Copied",
+    "fenDone": "FEN copied",
+    "pgnDone": "PGN copied",
+    "failed": "Could not copy. Check that the browser allows access to the clipboard."
   },
   "newAnalysisDialog": {
     "title": "Start a new analysis?",

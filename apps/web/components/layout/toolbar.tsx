@@ -58,7 +58,6 @@ const TOOLBAR_ITEMS = [
   { key: "heatmap", icon: Layers },
   { key: "arrows", icon: MoveRight },
   { key: "chart", icon: ChartLine },
-  { key: "export", icon: Download },
   { key: "flip", icon: FlipVertical },
 ] as const
 
@@ -147,7 +146,7 @@ export function Toolbar({
     <div className="flex flex-wrap items-center justify-center gap-1 lg:flex-nowrap lg:justify-end">
       {TOOLBAR_ITEMS.map(({ key, icon: Icon }) => {
         const label = t(`toolbar.${key}`)
-        const active = key !== "export" && isActive(key)
+        const active = isActive(key)
 
         return (
           <WithTooltip key={key} label={label}>
@@ -164,7 +163,7 @@ export function Toolbar({
                 key === "chart" ? "hidden lg:inline-flex" : ""
               }`}
               aria-label={label}
-              aria-pressed={key === "export" ? undefined : active}
+              aria-pressed={active}
               onClick={() => {
                 if (key === "heatmap") {
                   dispatch({ type: "UI_TOGGLE_HEATMAP" })
@@ -178,11 +177,6 @@ export function Toolbar({
 
                 if (key === "chart") {
                   dispatch({ type: "UI_TOGGLE_EVAL_CHART" })
-                  return
-                }
-
-                if (key === "export") {
-                  onExport()
                   return
                 }
 
@@ -336,6 +330,10 @@ export function Toolbar({
                 ) : null}
               </>
             ) : null}
+            <DropdownMenu.Item className={menuItem} onSelect={onExport}>
+              <Download className="size-[18px]" />
+              {t("toolbar.export")}
+            </DropdownMenu.Item>
             <DropdownMenu.Item
               className={menuItem}
               onSelect={selectNewAnalysis}

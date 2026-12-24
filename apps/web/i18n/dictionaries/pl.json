@@ -23,12 +23,22 @@
     "guess": "Ćwiczenie",
     "chart": "Wykres",
     "engine": "Silnik",
-    "export": "Eksport",
+    "export": "Pobierz obraz szachownicy",
     "flip": "Obróć",
     "more": "Więcej opcji",
     "practiceMode": "Tryb ćwiczenia",
     "moveInput": "Pole „Wpisz ruch”",
     "newAnalysis": "Nowa analiza"
+  },
+  "copy": {
+    "fen": "Kopiuj FEN",
+    "pgn": "Kopiuj PGN",
+    "fenHint": "Kopiuj pozycję z szachownicy (FEN)",
+    "pgnHint": "Kopiuj całą partię (PGN)",
+    "done": "Skopiowano",
+    "fenDone": "Skopiowano FEN",
+    "pgnDone": "Skopiowano PGN",
+    "failed": "Nie udało się skopiować. Sprawdź, czy przeglądarka pozwala na dostęp do schowka."
   },
   "newAnalysisDialog": {
     "title": "Zacząć nową analizę?",

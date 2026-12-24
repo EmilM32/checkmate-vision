@@ -18,6 +18,11 @@ export type GameMeta = {
   whiteElo: string | null
   blackElo: string | null
   result: string | null
+  // Not shown in the app; kept for the copied PGN.
+  event?: string
+  site?: string
+  date?: string
+  round?: string
 }
 
 export const EMPTY_GAME_META: GameMeta = {
@@ -186,10 +191,10 @@ export function parseClockComment(comment: string | undefined): number | null {
   return Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds)
 }
 
-// PGN uses "?" (and "????" variants) for unknown tag values.
+// PGN uses "?" (and variants such as "????.??.??") for unknown tag values.
 function headerValue(headers: Record<string, string>, key: string) {
   const value = headers[key]?.trim()
-  if (!value || /^[?-]+$/.test(value)) return null
+  if (!value || /^[?.-]+$/.test(value)) return null
   return value
 }
 
@@ -202,6 +207,10 @@ function readGameMeta(headers: Record<string, string>): GameMeta {
     whiteElo: headerValue(headers, "WhiteElo"),
     blackElo: headerValue(headers, "BlackElo"),
     result: result === "*" ? null : result,
+    event: headerValue(headers, "Event") ?? undefined,
+    site: headerValue(headers, "Site") ?? undefined,
+    date: headerValue(headers, "Date") ?? undefined,
+    round: headerValue(headers, "Round") ?? undefined,
   }
 }
 

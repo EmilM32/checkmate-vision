@@ -9,7 +9,7 @@ import { FENInput } from "@/components/inputs/fen-input"
 import { PGNInput } from "@/components/inputs/pgn-input"
 import { GameSummary } from "@/components/analysis/game-summary"
 import { MoveCard } from "@/components/analysis/move-card"
-import { MoveList } from "@/components/analysis/move-list"
+import { MovesSection } from "@/components/analysis/moves-section"
 import { PVLines } from "@/components/analysis/pv-lines"
 import { useEngine } from "@/hooks/use-engine"
 import { useGame } from "@/hooks/use-game"
@@ -228,8 +228,8 @@ export function AnalysisPanel() {
 
         {/* Below lg the move list has its own tab, and from xl it lives in the
             game panel left of the board. */}
-        <div className="hidden min-h-32 flex-1 overflow-hidden px-4 py-3 lg:block xl:hidden">
-          <MoveList />
+        <div className="hidden min-h-42 flex-1 overflow-hidden px-4 py-3 lg:block xl:hidden">
+          <MovesSection />
         </div>
 
         {/* Collapsible import inputs (PGN / FEN). Hidden on an empty start,

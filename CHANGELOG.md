@@ -11,9 +11,13 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 - `/?sample=1` opens the app on the sample game, through the same code as the
   start card button. A saved game or custom position wins over the link and is
   never replaced; a saved empty board does not count as a game.
+- "Copy FEN" and "Copy PGN" buttons under the move list. FEN is the position on the board;
+  PGN is the whole game with its tags, clock times and the variation.
 
 ### Changed
 
+- The board picture is downloaded from the "more options" menu, as "Download board image",
+  in place of the "Export" button in the toolbar.
 - Captured pieces in the player bars have the color of the side that lost them, and
   repeated pieces share one icon with a count, such as "×2". A tooltip and screen readers
   give the total and the names. On a narrow screen the rating and then the name make room

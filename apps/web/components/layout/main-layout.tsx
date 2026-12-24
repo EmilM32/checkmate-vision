@@ -11,7 +11,7 @@ import {
   TabsTrigger,
 } from "@workspace/ui/components/tabs"
 
-import { MoveList } from "@/components/analysis/move-list"
+import { MovesSection } from "@/components/analysis/moves-section"
 import { EvalBar } from "@/components/analysis/eval-bar"
 import { LazyEvalChart } from "@/components/analysis/lazy-eval-chart"
 import { MoveInput } from "@/components/board/move-input"
@@ -59,7 +59,7 @@ function MobileTabContent({ activeTab }: { activeTab: MobileTab }) {
         {/* The tab already shows the name. */}
         <h2 className="sr-only">{t("common.moveList")}</h2>
         <CardContent className="h-full p-3">
-          <MoveList />
+          <MovesSection />
         </CardContent>
       </Card>
     )

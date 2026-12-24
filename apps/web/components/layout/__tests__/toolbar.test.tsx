@@ -52,7 +52,7 @@ vi.mock("@/hooks/use-i18n", () => ({
         "toolbar.arrows": "Arrows",
         "toolbar.guess": "Guess",
         "toolbar.chart": "Chart",
-        "toolbar.export": "Export",
+        "toolbar.export": "Download board image",
         "toolbar.flip": "Flip",
         "common.reveal": "Reveal",
         "common.new": "New",
@@ -74,12 +74,13 @@ vi.mock("@/hooks/use-i18n", () => ({
 }))
 
 const onMoveInputOpenChange = vi.fn()
+const onExport = vi.fn()
 
 function renderToolbar({ compact = false } = {}) {
   render(
     <TooltipProvider>
       <Toolbar
-        onExport={vi.fn()}
+        onExport={onExport}
         onNewAnalysis={vi.fn()}
         compact={
           compact
@@ -112,6 +113,7 @@ describe("Toolbar", () => {
     concealAnalysis.mockReset()
     setLocale.mockReset()
     onMoveInputOpenChange.mockReset()
+    onExport.mockReset()
     uiState = {
       showHeatmap: true,
       heatmapMode: "net",
@@ -196,6 +198,23 @@ describe("Toolbar", () => {
       payload: "split",
     })
   })
+
+  it.each([false, true])(
+    "has the board image in the menu, not in the row (compact: %s)",
+    (compact) => {
+      renderToolbar({ compact })
+      expect(
+        screen.queryByRole("button", { name: "Download board image" })
+      ).toBeNull()
+
+      openMenu()
+      fireEvent.click(
+        screen.getByRole("menuitem", { name: "Download board image" })
+      )
+
+      expect(onExport).toHaveBeenCalledOnce()
+    }
+  )
 
   it("starts practice from the compact menu with the answers hidden", () => {
     renderToolbar({ compact: true })
