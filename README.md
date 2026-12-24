@@ -71,7 +71,8 @@ Playing and browsing:
   the "Type a move" field (`Nf3`, `O-O`, `e8=Q`).
 - A move played in the middle of a game opens a variation, so the game itself is never
   overwritten. "Back to the game" returns to it. One variation is kept at a time.
-- Player bars show names, ratings, clocks, captured pieces and the material lead.
+- Player bars show names, ratings, clocks, the number of captured pieces of each kind
+  and the material lead.
 
 Analysis:
 - Live Stockfish analysis of the position: evaluation bar, three best lines and an arrow

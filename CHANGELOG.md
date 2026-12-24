@@ -14,11 +14,18 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ### Changed
 
+- Captured pieces in the player bars have the color of the side that lost them, and
+  repeated pieces share one icon with a count, such as "×2". A tooltip and screen readers
+  give the total and the names. On a narrow screen the rating and then the name make room
+  for them.
 - The browser tab and home-screen icon is the CheckMate Vision king with an
   emerald cross, in place of the default Next.js mark.
 
 ### Fixed
 
+- A promoted pawn is no longer shown as captured. Captures are counted from the moves of
+  the game or the variation; only those before a set-up position are still estimated from
+  the missing pieces.
 - The page scrolls again on phones and other screens narrower than 1024px. The
   panel under the board was cut off and could not be reached.
 

@@ -2,6 +2,8 @@
 
 import { useMemo } from "react"
 
+import { CapturedPieces } from "@/components/board/captured-pieces"
+import { getCurrentLine } from "@/context/game-context"
 import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
 import {
@@ -10,19 +12,14 @@ import {
   getMaterialSummary,
 } from "@/lib/chess/player-info"
 
-const PIECE_GLYPHS = {
-  q: "♛",
-  r: "♜",
-  b: "♝",
-  n: "♞",
-  p: "♟",
-} as const
-
 export function PlayerBar({ color }: { color: "white" | "black" }) {
   const { t } = useI18n()
   const { state } = useGame()
 
-  const material = useMemo(() => getMaterialSummary(state.fen), [state.fen])
+  const material = useMemo(
+    () => getMaterialSummary(state.initialFen, getCurrentLine(state)),
+    [state]
+  )
   const clock = getClockAt(
     state.history,
     state.currentMoveIndex,
@@ -46,29 +43,28 @@ export function PlayerBar({ color }: { color: "white" | "black" }) {
             color === "white" ? "bg-zinc-100" : "bg-zinc-900"
           }`}
         />
-        <span className="truncate text-sm font-medium text-foreground">
-          {name}
-        </span>
-        {elo ? (
-          <span className="shrink-0 text-xs text-muted-foreground">
-            ({elo})
+        {/* When space runs out the rating wraps out of sight first, then
+            the name is cut; the captured pieces always stay whole. */}
+        <div className="flex h-5 min-w-0 flex-wrap items-center gap-x-2 overflow-hidden">
+          <span className="max-w-full truncate text-sm leading-5 font-medium text-foreground">
+            {name}
           </span>
-        ) : null}
-        {captured.length > 0 || advantage > 0 ? (
-          <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-            <span
-              aria-hidden="true"
-              className="truncate text-base leading-none tracking-[-0.12em]"
-            >
-              {captured.map((piece) => PIECE_GLYPHS[piece]).join("")}
+          {elo ? (
+            <span className="shrink-0 text-xs leading-5 text-muted-foreground">
+              ({elo})
             </span>
-            {advantage > 0 ? <span>+{advantage}</span> : null}
+          ) : null}
+        </div>
+        <CapturedPieces side={color} groups={captured} />
+        {advantage > 0 ? (
+          <span className="shrink-0 text-xs text-muted-foreground">
+            +{advantage}
           </span>
         ) : null}
       </div>
       {clock !== null ? (
         <span
-          className={`rounded px-1.5 font-mono text-sm tabular-nums ${
+          className={`shrink-0 rounded px-1.5 font-mono text-sm tabular-nums ${
             isToMove ? "bg-foreground text-background" : "text-muted-foreground"
           }`}
         >
