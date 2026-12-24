@@ -262,6 +262,43 @@ test("the heatmap is on the board only while it is switched on", async ({
   await expect(heatmap).toHaveCount(0)
 })
 
+for (const width of [360, 390, 430]) {
+  test(`the toolbar is one row with the heatmap on at ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto("/")
+    await button(page, "Heatmapa").click()
+
+    for (const mode of ["Netto", "Osobno"]) {
+      const toggle = button(page, mode)
+      const tops = await toggle.evaluate((node) =>
+        [...node.parentElement!.children]
+          .map((child) => child.getBoundingClientRect())
+          .filter((box) => box.width > 0)
+          .map((box) => Math.round(box.top))
+      )
+      expect(tops).toHaveLength(7)
+      expect(new Set(tops).size).toBe(1)
+      await toggle.click()
+    }
+  })
+}
+
+test("on a phone the export is in the more options menu", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/")
+  await expect(board(page).locator("[data-piece]")).toHaveCount(32)
+  await expect(button(page, "Eksport")).toHaveCount(0)
+
+  await button(page, "Więcej opcji").click()
+  const saved = page.waitForEvent("download")
+  await page.getByRole("menuitem", { name: "Eksport" }).click()
+  expect((await saved).suggestedFilename()).toMatch(
+    /^checkmate-board-\d+\.png$/
+  )
+})
+
 test("the export button saves a picture of the board", async ({ page }) => {
   await page.goto("/")
   await expect(board(page).locator("[data-piece]")).toHaveCount(32)

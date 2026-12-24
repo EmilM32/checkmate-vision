@@ -23,6 +23,10 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ### Fixed
 
+- Captured black pieces are readable on the dark theme: they lie on a light plate, in place
+  of a thin outline that did not show on iPhones.
+- With the heatmap on, the "more options" button no longer drops to a second row on phones.
+  Export is in that menu there, and stays a button on wider screens.
 - A promoted pawn is no longer shown as captured. Captures are counted from the moves of
   the game or the variation; only those before a set-up position are still estimated from
   the missing pieces.

@@ -110,7 +110,7 @@ export function Toolbar({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-1 lg:flex-nowrap lg:justify-end">
+    <div className="flex flex-wrap items-center justify-center min-[390px]:gap-1 lg:flex-nowrap lg:justify-end">
       {TOOLBAR_ITEMS.map(({ key, icon: Icon }) => {
         const label = t(`toolbar.${key}`)
         const active = key !== "export" && isActive(key)
@@ -125,6 +125,10 @@ export function Toolbar({
                 active
                   ? "pointer-coarse:hover:!bg-secondary"
                   : "pointer-coarse:hover:!bg-transparent"
+              } ${
+                // Phones have no room for every button in one row, so there
+                // the export is in the "more" menu.
+                key === "export" ? "hidden sm:inline-flex" : ""
               }`}
               aria-label={label}
               aria-pressed={key === "export" ? undefined : active}
@@ -171,7 +175,7 @@ export function Toolbar({
             type="button"
             variant="outline"
             size="sm"
-            className={`h-11 px-2 text-xs font-semibold tracking-wide uppercase pointer-coarse:min-w-11 pointer-coarse:hover:!bg-background dark:pointer-coarse:hover:!bg-transparent ${focusRing}`}
+            className={`h-11 px-1.5 text-xs font-semibold tracking-wide uppercase min-[390px]:px-2 pointer-coarse:min-w-11 pointer-coarse:hover:!bg-background dark:pointer-coarse:hover:!bg-transparent ${focusRing}`}
             onClick={() => {
               dispatch({
                 type: "UI_SET_HEATMAP_MODE",
@@ -234,6 +238,13 @@ export function Toolbar({
             sideOffset={6}
             className={`z-50 min-w-44 rounded-2xl bg-popover p-1 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-hidden ${fade}`}
           >
+            <DropdownMenu.Item
+              className={`${menuItem} sm:hidden`}
+              onSelect={onExport}
+            >
+              <Download className="size-[18px]" />
+              {t("toolbar.export")}
+            </DropdownMenu.Item>
             <DropdownMenu.Item
               className={menuItem}
               onSelect={selectNewAnalysis}

@@ -36,24 +36,20 @@ export function CapturedPieces({ side, groups }: CapturedPiecesProps) {
       aria-label={label}
       title={label}
       data-testid={`captured-by-${side}`}
-      className="flex shrink-0 items-center gap-1"
+      className={`flex shrink-0 items-center gap-1 text-foreground ${
+        // Black pieces are lost on the dark theme, so they get a light plate.
+        color === "b"
+          ? "dark:rounded-md dark:bg-zinc-300 dark:px-1 dark:text-zinc-950"
+          : ""
+      }`}
     >
       {groups.map(({ piece, count }) => (
         <span key={piece} className="flex items-center">
-          <span
-            className={`-mx-0.5 size-5 ${
-              // Black pieces have a black outline, lost on the dark theme.
-              color === "b"
-                ? "dark:[filter:drop-shadow(0.5px_0_0_#d4d4d8)_drop-shadow(-0.5px_0_0_#d4d4d8)_drop-shadow(0_0.5px_0_#d4d4d8)_drop-shadow(0_-0.5px_0_#d4d4d8)]"
-                : ""
-            }`}
-          >
+          <span className="-mx-0.5 size-5">
             {defaultPieces[`${color}${piece.toUpperCase()}`]?.()}
           </span>
           {count > 1 ? (
-            <span className="text-xs text-foreground tabular-nums">
-              ×{count}
-            </span>
+            <span className="text-xs tabular-nums">×{count}</span>
           ) : null}
         </span>
       ))}
