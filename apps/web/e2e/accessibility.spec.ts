@@ -123,10 +123,18 @@ for (const width of [1440, 390]) {
         })
         await expectNoViolations(page, "game analysed")
 
-        await page
-          .getByRole("radio", { name: "Ćwiczenie" })
-          .filter({ visible: true })
-          .click()
+        if (phone) {
+          await button(page, "Heatmapa").click()
+          await button(page, "Więcej opcji").click()
+          await expect(page.getByRole("menu")).toBeVisible()
+          await expectNoViolations(page, "menu with the heatmap on")
+          await page
+            .getByRole("menuitemcheckbox", { name: "Tryb ćwiczenia" })
+            .click()
+          await expect(page.getByTestId("practice-badge")).toBeVisible()
+        } else {
+          await page.getByRole("radio", { name: "Ćwiczenie" }).click()
+        }
         await expectNoViolations(page, "practice")
       })
 

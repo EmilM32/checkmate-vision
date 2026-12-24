@@ -90,6 +90,20 @@ async function dragPiece(
     .toBe(true)
 }
 
+/** Below 1024 px the move field is opened from the menu. By keyboard only. */
+async function openMoveField(page: Page) {
+  await page
+    .getByRole("button", { name: "Więcej opcji" })
+    .filter({ visible: true })
+    .focus()
+  await page.keyboard.press("Enter")
+  const item = page.getByRole("menuitemcheckbox", { name: /Wpisz ruch/ })
+  await page.keyboard.press("ArrowDown")
+  await expect(item).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("textbox", { name: "Wpisz ruch" })).toBeFocused()
+}
+
 test.describe("AI-10 smoke", () => {
   test("loads app and shows core controls", async ({ page }) => {
     await page.goto("/")
@@ -1099,6 +1113,7 @@ test.describe("touch targets", () => {
         expect(await smallTargets(page)).toEqual([])
 
         // A side line: its short moves are the narrowest buttons.
+        if (viewport.width < 1024) await openMoveField(page)
         const field = page.getByLabel("Wpisz ruch").filter({ visible: true })
         for (let step = 0; step < 4; step++) {
           await visible("Poprzedni ruch").click()
@@ -1217,7 +1232,13 @@ test.describe("typed moves", () => {
       await page.setViewportSize({ width, height })
       await page.goto("/")
       await expect(page.locator("[data-piece]")).toHaveCount(32)
-      const field = await focusMoveField(page)
+      // A phone opens the field from the menu, and it takes the focus.
+      if (width < 1024) await openMoveField(page)
+      const field =
+        width < 1024
+          ? page.getByRole("textbox", { name: "Wpisz ruch" })
+          : await focusMoveField(page)
+      await expect(field).toBeFocused()
       expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(44)
 
       const board = page.locator("[data-testid=board-position]")
@@ -1334,9 +1355,9 @@ test.describe("mobile layout", () => {
     // overflow is hidden, so only a real swipe shows that the user can scroll.
     test("scrolls with a finger", async ({ page }) => {
       await page.goto("/")
-      const field = page.getByRole("textbox", { name: "Wpisz ruch" })
-      await expect(field).toBeVisible()
-      const box = (await field.boundingBox())!
+      const tabs = page.getByRole("tablist")
+      await expect(tabs).toBeVisible()
+      const box = (await tabs.boundingBox())!
       const x = box.x + box.width / 2
       const y = Math.min(box.y + box.height / 2, 640)
 

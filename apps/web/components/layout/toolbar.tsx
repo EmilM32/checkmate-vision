@@ -1,6 +1,13 @@
 "use client"
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react"
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react"
 import { Button } from "@workspace/ui/components/button"
 import {
   Popover,
@@ -30,6 +37,7 @@ import { HeatmapLegend } from "@/components/board/heatmap-legend"
 import { About } from "@/components/layout/about"
 import { AnalysisLegend } from "@/components/layout/analysis-legend"
 import { useI18n } from "@/hooks/use-i18n"
+import { usePracticeMode } from "@/hooks/use-practice-mode"
 import { useUI } from "@/hooks/use-ui"
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/config"
 
@@ -37,6 +45,13 @@ type ToolbarProps = {
   onExport: () => void
   onNewAnalysis: () => void
   confirmNewAnalysis?: boolean
+  /** Below lg: the mode, the heatmap labels and the move field are in the
+      menu, not on the page. */
+  compact?: {
+    moveInputOpen: boolean
+    onMoveInputOpenChange: (open: boolean) => void
+    moveInputRef: RefObject<HTMLInputElement | null>
+  }
 }
 
 const TOOLBAR_ITEMS = [
@@ -55,6 +70,21 @@ const fade =
 
 const menuItem =
   "flex min-h-9 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm outline-none select-none focus-visible:!shadow-[0_0_0_3px_var(--foreground)] pointer-coarse:min-h-11 pointer-fine:data-highlighted:bg-muted pointer-fine:data-highlighted:text-foreground"
+
+const menuLabel =
+  "flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground"
+
+const menuSeparator = "mx-3 my-1 h-px bg-border"
+
+function MenuCheck() {
+  return (
+    <span className="flex size-[18px] items-center justify-center">
+      <DropdownMenu.ItemIndicator>
+        <Check className="size-4" />
+      </DropdownMenu.ItemIndicator>
+    </span>
+  )
+}
 
 function WithTooltip({
   label,
@@ -75,13 +105,17 @@ export function Toolbar({
   onExport,
   onNewAnalysis,
   confirmNewAnalysis = false,
+  compact,
 }: ToolbarProps) {
   const { locale, setLocale, isSwitchingLocale, t } = useI18n()
   const { state: uiState, dispatch } = useUI()
+  const { practice, setPractice } = usePracticeMode()
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const focusMoveInput = useRef(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const confirmTimer = useRef(0)
+  const heatmapLabelId = useId()
   const languageLabelId = useId()
 
   useEffect(
@@ -110,7 +144,7 @@ export function Toolbar({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-center min-[390px]:gap-1 lg:flex-nowrap lg:justify-end">
+    <div className="flex flex-wrap items-center justify-center gap-1 lg:flex-nowrap lg:justify-end">
       {TOOLBAR_ITEMS.map(({ key, icon: Icon }) => {
         const label = t(`toolbar.${key}`)
         const active = key !== "export" && isActive(key)
@@ -168,13 +202,13 @@ export function Toolbar({
         )
       })}
 
-      {uiState.showHeatmap ? (
+      {!compact && uiState.showHeatmap ? (
         <WithTooltip label={t("heatmap.modeToggle")}>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className={`h-11 px-1.5 text-xs font-semibold tracking-wide uppercase min-[390px]:px-2 pointer-coarse:min-w-11 pointer-coarse:hover:!bg-background dark:pointer-coarse:hover:!bg-transparent ${focusRing}`}
+            className={`h-11 px-2 text-xs font-semibold tracking-wide uppercase pointer-coarse:min-w-11 pointer-coarse:hover:!bg-background dark:pointer-coarse:hover:!bg-transparent ${focusRing}`}
             onClick={() => {
               dispatch({
                 type: "UI_SET_HEATMAP_MODE",
@@ -235,8 +269,73 @@ export function Toolbar({
             side="top"
             align="end"
             sideOffset={6}
-            className={`z-50 min-w-44 rounded-2xl bg-popover p-1 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-hidden ${fade}`}
+            collisionPadding={8}
+            className={`z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-44 overflow-y-auto rounded-2xl bg-popover p-1 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-hidden ${fade}`}
+            onCloseAutoFocus={(event) => {
+              if (!focusMoveInput.current) return
+              focusMoveInput.current = false
+              event.preventDefault()
+              compact?.moveInputRef.current?.focus()
+            }}
           >
+            {compact ? (
+              <>
+                <DropdownMenu.CheckboxItem
+                  checked={practice}
+                  onCheckedChange={setPractice}
+                  className={menuItem}
+                >
+                  <MenuCheck />
+                  {t("toolbar.practiceMode")}
+                </DropdownMenu.CheckboxItem>
+                <DropdownMenu.CheckboxItem
+                  checked={compact.moveInputOpen}
+                  onCheckedChange={(open) => {
+                    focusMoveInput.current = open
+                    compact.onMoveInputOpenChange(open)
+                  }}
+                  className={menuItem}
+                >
+                  <MenuCheck />
+                  {t("toolbar.moveInput")}
+                </DropdownMenu.CheckboxItem>
+                <DropdownMenu.Separator className={menuSeparator} />
+                {uiState.showHeatmap ? (
+                  <>
+                    <DropdownMenu.RadioGroup
+                      value={uiState.heatmapMode}
+                      onValueChange={(mode) =>
+                        dispatch({
+                          type: "UI_SET_HEATMAP_MODE",
+                          payload: mode as typeof uiState.heatmapMode,
+                        })
+                      }
+                      aria-labelledby={heatmapLabelId}
+                    >
+                      <DropdownMenu.Label
+                        id={heatmapLabelId}
+                        className={menuLabel}
+                      >
+                        <Layers className="size-[18px]" />
+                        {t("toolbar.heatmap")}
+                      </DropdownMenu.Label>
+                      <DropdownMenu.RadioItem value="net" className={menuItem}>
+                        <MenuCheck />
+                        {t("heatmap.modeNetMenu")}
+                      </DropdownMenu.RadioItem>
+                      <DropdownMenu.RadioItem
+                        value="split"
+                        className={menuItem}
+                      >
+                        <MenuCheck />
+                        {t("heatmap.modeSplitMenu")}
+                      </DropdownMenu.RadioItem>
+                    </DropdownMenu.RadioGroup>
+                    <DropdownMenu.Separator className={menuSeparator} />
+                  </>
+                ) : null}
+              </>
+            ) : null}
             <DropdownMenu.Item
               className={menuItem}
               onSelect={selectNewAnalysis}
@@ -244,16 +343,13 @@ export function Toolbar({
               <RotateCcw className="size-[18px]" />
               {t("toolbar.newAnalysis")}
             </DropdownMenu.Item>
-            <DropdownMenu.Separator className="mx-3 my-1 h-px bg-border" />
+            <DropdownMenu.Separator className={menuSeparator} />
             <DropdownMenu.RadioGroup
               value={locale}
               onValueChange={(next) => setLocale(next as Locale)}
               aria-labelledby={languageLabelId}
             >
-              <DropdownMenu.Label
-                id={languageLabelId}
-                className="flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground"
-              >
+              <DropdownMenu.Label id={languageLabelId} className={menuLabel}>
                 <Languages className="size-[18px]" />
                 {t("language.label")}
               </DropdownMenu.Label>
@@ -265,11 +361,7 @@ export function Toolbar({
                   disabled={isSwitchingLocale}
                   className={menuItem}
                 >
-                  <span className="flex size-[18px] items-center justify-center">
-                    <DropdownMenu.ItemIndicator>
-                      <Check className="size-4" />
-                    </DropdownMenu.ItemIndicator>
-                  </span>
+                  <MenuCheck />
                   {t(`language.${code}`)}
                 </DropdownMenu.RadioItem>
               ))}
