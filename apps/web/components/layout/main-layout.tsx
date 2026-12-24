@@ -185,6 +185,8 @@ export function MainLayout() {
                 <MoveInput className="w-full max-w-sm" />
               </div>
 
+              {/* From lg to xl; below lg the chart is in its tab, and from xl
+                  in the game panel. */}
               <AnimatePresence initial={false}>
                 {uiState.showEvalChart ? (
                   <motion.div
@@ -193,7 +195,7 @@ export function MainLayout() {
                     animate={{ height: "9rem", opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
                     transition={{ duration: 0.2, ease: "easeOut" }}
-                    className="w-full overflow-hidden xl:hidden"
+                    className="hidden w-full overflow-hidden lg:block xl:hidden"
                   >
                     <LazyEvalChart />
                   </motion.div>

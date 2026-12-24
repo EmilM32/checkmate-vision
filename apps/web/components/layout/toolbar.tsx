@@ -126,9 +126,8 @@ export function Toolbar({
                   ? "pointer-coarse:hover:!bg-secondary"
                   : "pointer-coarse:hover:!bg-transparent"
               } ${
-                // Phones have no room for every button in one row, so there
-                // the export is in the "more" menu.
-                key === "export" ? "hidden sm:inline-flex" : ""
+                // Below lg the chart has its own tab under the board.
+                key === "chart" ? "hidden lg:inline-flex" : ""
               }`}
               aria-label={label}
               aria-pressed={key === "export" ? undefined : active}
@@ -238,13 +237,6 @@ export function Toolbar({
             sideOffset={6}
             className={`z-50 min-w-44 rounded-2xl bg-popover p-1 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-hidden ${fade}`}
           >
-            <DropdownMenu.Item
-              className={`${menuItem} sm:hidden`}
-              onSelect={onExport}
-            >
-              <Download className="size-[18px]" />
-              {t("toolbar.export")}
-            </DropdownMenu.Item>
             <DropdownMenu.Item
               className={menuItem}
               onSelect={selectNewAnalysis}
