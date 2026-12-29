@@ -123,6 +123,13 @@ for (const width of [1440, 390]) {
         })
         await expectNoViolations(page, "game analysed")
 
+        if (!phone) {
+          await button(page, "Otwarcia").click()
+          await expect(page.getByTestId("opening-frame")).toBeVisible()
+          await expectNoViolations(page, "frame with openings")
+          await button(page, "Otwarcia").click()
+        }
+
         if (phone) {
           await button(page, "Heatmapa").click()
           await button(page, "Więcej opcji").click()

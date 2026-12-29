@@ -21,6 +21,7 @@
     "heatmap": "Heatmap",
     "arrows": "Arrows",
     "guess": "Practice",
+    "openings": "Openings",
     "chart": "Chart",
     "engine": "Engine",
     "export": "Download board image",
@@ -277,6 +278,13 @@
     "open": "Help: tools and heatmap"
   },
   "opening": {
+    "continuations": "Known continuations",
+    "rest": "Other moves: {{count}}",
+    "outside": "Outside known lines",
+    "backToKnown": "Back to known lines",
+    "lineEnd": "End of known lines",
+    "covered": "Continuations are hidden until you reveal them",
+    "frameFailed": "The openings could not be loaded.",
     "label": "Opening",
     "unnamed": "No name yet",
     "endOfKnown": "end of known lines",

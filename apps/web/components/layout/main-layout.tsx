@@ -15,6 +15,7 @@ import { MovesSection } from "@/components/analysis/moves-section"
 import { EvalBar } from "@/components/analysis/eval-bar"
 import { LazyEvalChart } from "@/components/analysis/lazy-eval-chart"
 import { MoveInput } from "@/components/board/move-input"
+import { OpeningFrame } from "@/components/board/opening-frame"
 import { PlayerBar } from "@/components/board/player-bar"
 import { AnalysisPanel } from "@/components/layout/analysis-panel"
 import { PageHeader } from "@/components/layout/page-header"
@@ -72,9 +73,11 @@ export function MainLayout() {
   const { t } = useI18n()
   const [mobileTab, setMobileTab] = useState<MobileTab>("analysis")
   const boardExportRef = useRef<HTMLElement>(null)
-  // Below lg moves are tapped on the board, so the field is opened on demand.
+  // Moves are made on the board, so the field is opened on demand. There is
+  // one under the board from lg up and one below the toolbar on a phone.
   const [moveInputOpen, setMoveInputOpen] = useState(false)
-  const moveInputRef = useRef<HTMLInputElement>(null)
+  const wideMoveInputRef = useRef<HTMLInputElement>(null)
+  const phoneMoveInputRef = useRef<HTMLInputElement>(null)
 
   const { state: gameState, newGame } = useGame()
   useBoardKeyboard()
@@ -105,6 +108,7 @@ export function MainLayout() {
 
   const topPlayerColor = uiState.boardFlipped ? "white" : "black"
   const bottomPlayerColor = uiState.boardFlipped ? "black" : "white"
+  const framed = uiState.showOpenings
 
   return (
     <main
@@ -144,36 +148,84 @@ export function MainLayout() {
                   gap) and between the two
                   player bars (h-9 each) and, from lg, the controls
                   (6.25rem: navigation, gap, toolbar), whatever the rest of
-                  the layout.
+                  the layout. The frame with openings adds 37px (its strip
+                  and a gap) on each side; the navigation then shares a row
+                  with the player bar, and the move field with the toolbar.
                   Below lg the page scrolls instead: the board follows the
                   width, capped so it stays within the viewport height
                   together with the bars and the controls under it. */}
               <div className="[container-type:inline-size] flex justify-center lg:[container-type:size] lg:min-h-0 lg:flex-1 lg:items-center">
-                <div className="flex w-[min(100cqw,calc(100svh-9rem+2rem))] flex-col lg:w-[min(100cqw,calc(100cqh-9rem))]">
-                  <div className="pl-8 lg:pl-7">
+                <div
+                  className={`flex w-[min(100cqw,calc(100svh-9rem+2rem))] flex-col ${
+                    framed
+                      ? "lg:w-[min(100cqw,calc(100cqh-6.25rem))]"
+                      : "lg:w-[min(100cqw,calc(100cqh-9rem))]"
+                  }`}
+                >
+                  <div className={`pl-8 ${framed ? "lg:pl-0" : "lg:pl-7"}`}>
                     <PlayerBar color={topPlayerColor} />
                   </div>
-                  <div className="flex items-stretch">
+                  <div
+                    className={`relative flex items-stretch ${
+                      framed ? "lg:p-[37px]" : ""
+                    }`}
+                  >
+                    {framed ? <OpeningFrame /> : null}
                     <EvalBar />
                     <div className="min-w-0 flex-1">
                       <BoardPanel exportRef={boardExportRef} />
                     </div>
                   </div>
-                  <div className="pl-8 lg:pl-7">
-                    <PlayerBar color={bottomPlayerColor} />
+                  <div
+                    className={`flex items-center pl-8 ${
+                      framed ? "lg:h-11 lg:gap-4 lg:pl-0" : "lg:pl-7"
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <PlayerBar color={bottomPlayerColor} />
+                    </div>
+                    {framed ? (
+                      <div className="hidden lg:block">
+                        <NavigationControls />
+                      </div>
+                    ) : null}
                   </div>
                   {/* Controls span the board: navigation centered with the
                       move field on its left, toolbar on the right. */}
-                  <div className="hidden flex-col gap-1 pt-2 pl-7 lg:flex">
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2">
-                      <MoveInput className="max-w-56" />
-                      <NavigationControls />
+                  <div
+                    className={`hidden gap-x-2 gap-y-1 lg:grid ${
+                      framed
+                        ? `w-min min-w-full self-center pt-1 ${
+                            // In a low window the row is wider than the frame.
+                            moveInputOpen
+                              ? "grid-cols-[minmax(9rem,1fr)_auto]"
+                              : "grid-cols-[minmax(0,1fr)_auto]"
+                          }`
+                        : "grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] pt-2 pl-7"
+                    }`}
+                  >
+                    {/* The empty cell keeps the other controls in place. */}
+                    {moveInputOpen ? (
+                      <MoveInput
+                        className="max-w-56"
+                        inputRef={wideMoveInputRef}
+                      />
+                    ) : (
+                      <span />
+                    )}
+                    {framed ? null : <NavigationControls />}
+                    <div className={framed ? "" : "col-span-3"}>
+                      <Toolbar
+                        onExport={handleExport}
+                        onNewAnalysis={handleNewAnalysis}
+                        confirmNewAnalysis={confirmNewAnalysis}
+                        moveInput={{
+                          open: moveInputOpen,
+                          onOpenChange: setMoveInputOpen,
+                          ref: wideMoveInputRef,
+                        }}
+                      />
                     </div>
-                    <Toolbar
-                      onExport={handleExport}
-                      onNewAnalysis={handleNewAnalysis}
-                      confirmNewAnalysis={confirmNewAnalysis}
-                    />
                   </div>
                 </div>
               </div>
@@ -184,16 +236,17 @@ export function MainLayout() {
                   onExport={handleExport}
                   onNewAnalysis={handleNewAnalysis}
                   confirmNewAnalysis={confirmNewAnalysis}
-                  compact={{
-                    moveInputOpen,
-                    onMoveInputOpenChange: setMoveInputOpen,
-                    moveInputRef,
+                  compact
+                  moveInput={{
+                    open: moveInputOpen,
+                    onOpenChange: setMoveInputOpen,
+                    ref: phoneMoveInputRef,
                   }}
                 />
                 {moveInputOpen ? (
                   <MoveInput
                     className="w-full max-w-sm"
-                    inputRef={moveInputRef}
+                    inputRef={phoneMoveInputRef}
                   />
                 ) : null}
               </div>

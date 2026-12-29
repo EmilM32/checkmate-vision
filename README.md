@@ -68,8 +68,7 @@ Loading a game:
 
 Playing and browsing:
 - Play moves by clicking or tapping a piece and then a square, by dragging a piece, or in
-  the "Type a move" field (`Nf3`, `O-O`, `e8=Q`). On a phone the field is opened from the
-  "more options" menu.
+  the "Type a move" field (`Nf3`, `O-O`, `e8=Q`), opened from the "more options" menu.
 - A move played in the middle of a game opens a variation, so the game itself is never
   overwritten. "Back to the game" returns to it. One variation is kept at a time.
 - Player bars show names, ratings, clocks, the number of captured pieces of each kind
@@ -78,6 +77,9 @@ Playing and browsing:
 Openings:
 - The name and ECO code of the opening above the move list. Positions are compared, not the
   order of moves, so transpositions are recognized too.
+- "Openings" in the toolbar shows the known moves on a thin frame around the board, from
+  1024px up. The length of a tile follows the number of named lines after the move, not how
+  often it is played.
 - "End of known lines" on the move list shows where the game leaves the named openings. It
   says nothing about the quality of the next move.
 

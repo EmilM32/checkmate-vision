@@ -82,15 +82,12 @@ function renderToolbar({ compact = false } = {}) {
       <Toolbar
         onExport={onExport}
         onNewAnalysis={vi.fn()}
-        compact={
-          compact
-            ? {
-                moveInputOpen: false,
-                onMoveInputOpenChange,
-                moveInputRef: { current: null },
-              }
-            : undefined
-        }
+        compact={compact}
+        moveInput={{
+          open: false,
+          onOpenChange: onMoveInputOpenChange,
+          ref: { current: null },
+        }}
       />
     </TooltipProvider>
   )
@@ -176,11 +173,13 @@ describe("Toolbar", () => {
     expect(screen.queryByRole("button", { name: "NET" })).toBeNull()
   })
 
-  it("keeps the page controls out of the wide menu", () => {
+  it("keeps the mode and the heatmap labels out of the wide menu", () => {
     renderToolbar()
     openMenu()
 
-    expect(screen.queryByRole("menuitemcheckbox")).toBeNull()
+    expect(
+      screen.queryByRole("menuitemcheckbox", { name: "Practice mode" })
+    ).toBeNull()
     expect(screen.queryByRole("group", { name: "Heatmap" })).toBeNull()
   })
 
@@ -229,13 +228,16 @@ describe("Toolbar", () => {
     })
   })
 
-  it("opens the move field from the compact menu", () => {
-    renderToolbar({ compact: true })
-    openMenu()
-    fireEvent.click(
-      screen.getByRole("menuitemcheckbox", { name: "Move field" })
-    )
+  it.each([false, true])(
+    "opens the move field from the menu (compact: %s)",
+    (compact) => {
+      renderToolbar({ compact })
+      openMenu()
+      fireEvent.click(
+        screen.getByRole("menuitemcheckbox", { name: "Move field" })
+      )
 
-    expect(onMoveInputOpenChange).toHaveBeenCalledExactlyOnceWith(true)
-  })
+      expect(onMoveInputOpenChange).toHaveBeenCalledExactlyOnceWith(true)
+    }
+  )
 })

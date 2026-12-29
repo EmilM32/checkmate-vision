@@ -87,6 +87,7 @@ describe("UIContext", () => {
           guessMode: true,
           boardFlipped: true,
           showEvalChart: true,
+          showOpenings: true,
           engineEnabled: true,
         },
       })
@@ -101,6 +102,7 @@ describe("UIContext", () => {
       guessMode: true,
       boardFlipped: true,
       showEvalChart: true,
+      showOpenings: true,
       engineEnabled: true,
     })
 

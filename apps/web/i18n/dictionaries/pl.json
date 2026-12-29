@@ -21,6 +21,7 @@
     "heatmap": "Heatmapa",
     "arrows": "Strzałki",
     "guess": "Ćwiczenie",
+    "openings": "Otwarcia",
     "chart": "Wykres",
     "engine": "Silnik",
     "export": "Pobierz obraz szachownicy",
@@ -277,6 +278,13 @@
     "open": "Pomoc: narzędzia i heatmapa"
   },
   "opening": {
+    "continuations": "Znane kontynuacje",
+    "rest": "Pozostałe ruchy: {{count}}",
+    "outside": "Poza znanymi liniami",
+    "backToKnown": "Wróć do znanych linii",
+    "lineEnd": "Koniec znanych linii",
+    "covered": "Kontynuacje zakryte do odkrycia",
+    "frameFailed": "Nie udało się wczytać otwarć.",
     "label": "Otwarcie",
     "unnamed": "Jeszcze bez nazwy",
     "endOfKnown": "koniec znanych linii",
