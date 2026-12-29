@@ -83,7 +83,16 @@
 
 18. Openings come from the Lichess set, as a file built into the repository
 - Why: names and known moves have to work without a server and without asking another site. `lichess-org/chess-openings` has 3865 named lines and is CC0, so it fits the GPL 3.0. `scripts/build-openings.mjs` builds the data from a pinned commit, and the same commit always gives the same file. The file is committed, so an install and a deployment do not depend on the network.
-- How: the key is the FEN without move counters, so another order of moves finds the same position (7983 in all). Known moves include those that reach a known position in an order that no listed line uses. The count next to a move is the number of named lines after it, not how often it is played, because the set has no games in it.
+- How: the key is the FEN without move counters, so another order of moves finds the same position (7983 in all). Known moves include those that reach a known position in an order that no listed line uses. The set has no games in it, so how often a move is played comes from elsewhere (decision 19).
 - Size: the file is 90 KB gzipped, so it is downloaded on first use, like the chart. Each position stores only what differs from one that leads to it, which took the file from about 103 KB to 90 KB. Data that does not fit together is refused as a whole and counts as a failed download.
-- On an update: change `COMMIT` in the script, run `pnpm --filter web openings:build` and commit the new file.
+- On an update: change `COMMIT` in the script, run `pnpm --filter web openings:build` and then `pnpm --filter web openings:games`, and commit both files.
 - Traceability: EMI-445, decided 2026-12-29.
+
+19. The popularity of opening moves is counted once and built into the app
+- Why: a tile on the openings frame should say how often a move is played, which the number of named lines does not. Asking the Lichess explorer while the app runs would send the player's positions out of the browser, against the privacy boundary in `CONSTRAINTS.md`. The Lichess database is CC0, like the openings set.
+- Which games: the first million rated games of November 2026 that are blitz, rapid or classical, with both players at 1800 or more and no bots. Bullet is left out because the clock decides too many of those games, and lower ratings because their openings end sooner. These numbers are constants in `scripts/build-popularity.mjs`, and the file for a month does not change, so the same constants always give the same data.
+- How: the script follows each game through the known moves until it leaves them. A game that comes back to a known position later is not counted there. A position needs 100 games before the app shows percentages, and a move needs 100 games before it shows results; below that the app gives only the number of games.
+- Size: the counts are 40 KB gzipped and come with the openings on first use. The app builds its table in slices of about 10 ms, because in one go it held a phone with a six times slower processor for 0.4 s.
+- Shape: the length of a tile is proportional to the games, with a smallest length so that a rare move can still be read and clicked.
+- On an update: change `MONTH`, run `pnpm --filter web openings:games` and commit the file. It has to match `openings-data.json`: the app refuses two files that do not belong together.
+- Traceability: EMI-446, decided 2026-12-29.

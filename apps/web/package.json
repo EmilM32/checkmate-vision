@@ -17,6 +17,7 @@
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
     "openings:build": "node scripts/build-openings.mjs",
+    "openings:games": "node scripts/build-popularity.mjs",
     "postinstall": "node scripts/copy-stockfish.mjs"
   },
   "dependencies": {

@@ -58,8 +58,8 @@ export function shareLength(weights: number[], min: number): number[] {
 
 /**
  * Tiles with the known moves on a strip inside a `width` x `height` box, from
- * the middle of the top edge clockwise. A tile is as long as the square root
- * of its number of named lines, so one popular move does not take the strip.
+ * the middle of the top edge clockwise. The length of a tile follows the number
+ * of games with its move.
  * With `showRest` it has the moves over the limit; the last tile, always in the
  * same place, then stands for the first ones. With `engineTile` the strip ends
  * with an empty tile of a fixed length, so that a move the engine finds or drops
@@ -119,11 +119,12 @@ export function layoutFrame(
         ? moves.slice(MAX_MOVES)
         : moves.slice(0, MAX_MOVES)
   const rest = moves.length - shown.length
-  const items = shown.map(({ uci, san, lines }) => ({
+  const items = shown.map(({ uci, san, games }) => ({
     key: uci,
     label: san,
     rest: false,
-    weight: Math.sqrt(lines),
+    // One more, so that moves without any games share the strip evenly.
+    weight: games + 1,
   }))
   if (rest > 0) {
     items.push({ key: "rest", label: `+${rest}`, rest: true, weight: 0 })

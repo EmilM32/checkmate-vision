@@ -12,8 +12,8 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
   position set from FEN. A position without its own name keeps the last one. The best known
   openings have Polish names; the rest, and all variation names, stay in English.
 - "Openings" in the toolbar puts a thin frame with the known moves around the board, from
-  1024px up. A longer tile means more named lines, not a more popular move. Outside the known
-  lines the frame says so and leads back to them.
+  1024px up. A longer tile means a more popular move. Outside the known lines the frame says
+  so and leads back to them.
 - Moves on the openings frame can be played with the mouse or the keyboard, and each shows
   the name of its opening first. The "+9" tile leads to the rest of the moves. "Undo" brings
   back a variation that a move from the frame replaced.
@@ -21,6 +21,9 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
   lines, and a dashed tile has its best move outside the known lines. The next move of the
   game or the variation is underlined. In Practice mode all of it is covered until the
   reveal. "Help" explains the marks.
+- Each known move has its part of the games from the position, and how those games ended. The
+  numbers come from a million Lichess games between players rated 1800 and up, counted once
+  and built into the app, so no position leaves the browser.
 - Below 1024px an "Openings" tab under the board lists the known moves with the names of
   their openings. A tap plays the move by the same rules as the frame.
 - "End of known lines" on the move list, after the last position found in the openings data.

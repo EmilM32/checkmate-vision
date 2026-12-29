@@ -60,6 +60,7 @@ function Preview({
   title,
   info,
   text,
+  games,
   mark,
   notes,
   size,
@@ -68,6 +69,7 @@ function Preview({
   title: string
   info: KnownMove | undefined
   text: string
+  games: string[]
   mark: MoveMark
   notes: string[]
   size: { width: number; height: number }
@@ -98,6 +100,11 @@ function Preview({
           </p>
         </>
       ) : null}
+      {games.map((line) => (
+        <p key={line} className="mt-1 text-xs leading-4">
+          {line}
+        </p>
+      ))}
       {notes.map((note, index) => (
         <p
           key={note}
@@ -137,6 +144,7 @@ export function OpeningFrame({
     outside,
     hasEngine,
     describeMark,
+    describeGames,
     message,
     failed,
     retry,
@@ -195,7 +203,7 @@ export function OpeningFrame({
   function describe(key: string) {
     if (key === "rest") {
       const text = t("opening.rest", { count: hidden.length })
-      return { mark: restMark, title: "", text, label: text }
+      return { mark: restMark, title: "", text, label: text, games: [] }
     }
     if (key === "engine") {
       return {
@@ -205,6 +213,7 @@ export function OpeningFrame({
         label: outside
           ? `${outside.san}, ${t("opening.outside")}`
           : t("opening.engineEmpty"),
+        games: [],
       }
     }
     const info = infos.get(key)
@@ -215,6 +224,7 @@ export function OpeningFrame({
       label: [info?.san, info?.name?.family, info?.name?.variation]
         .filter(Boolean)
         .join(", "),
+      games: info ? describeGames(info) : [],
     }
   }
 
@@ -324,20 +334,14 @@ export function OpeningFrame({
       >
         {tiles.length > 0 ? (
           tiles.map((tile) => {
-            const { mark, label } = describe(tile.key)
+            const { mark, label, games } = describe(tile.key)
             const notes = describeMark(mark)
-            const name = infos.get(tile.key)?.name
             return (
               <OpeningTile
                 key={tile.key}
                 tile={tile}
                 move={tile.key === "engine" ? outside?.san : undefined}
-                lang={
-                  name && !name.translated && notes.length === 0
-                    ? "en"
-                    : undefined
-                }
-                ariaLabel={[label, ...notes].join(", ")}
+                ariaLabel={[label, ...notes, ...games].join(", ")}
                 engine={mark.engine}
                 played={mark.played}
                 tabStop={tile === tabTile}

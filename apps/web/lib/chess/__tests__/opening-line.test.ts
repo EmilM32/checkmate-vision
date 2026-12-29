@@ -5,8 +5,9 @@ import { findOpeningLine } from "@/lib/chess/opening-line"
 import { getOpeningName, TRANSLATED_FAMILIES } from "@/lib/chess/opening-names"
 import { createOpeningBook } from "@/lib/chess/openings"
 import data from "@/lib/chess/openings-data.json"
+import games from "@/lib/chess/openings-games.json"
 
-const book = createOpeningBook(data)
+const book = createOpeningBook(data, games)
 
 function find(moves: string, initialFen?: string) {
   const game = new Chess(initialFen)

@@ -66,9 +66,11 @@ describe("OpeningList", () => {
     expect(await screen.findAllByRole("listitem")).toHaveLength(20)
 
     const bar = (name: RegExp) =>
-      row(name).querySelector<HTMLElement>("[data-testid=opening-lines]")!.style
+      row(name).querySelector<HTMLElement>("[data-testid=opening-share]")!.style
         .width
-    expect(row(/^1\. e4/).textContent).toBe("1. e4Debiut piona królewskiegoB00")
+    expect(row(/^1\. e4/).textContent).toMatch(
+      /^1\. e4Debiut piona królewskiego(\d+%)\1 partii, Wygrane białych \d+%, remisy \d+%, wygrane czarnych \d+%B00$/
+    )
     expect(bar(/^1\. e4/)).toBe("100%")
     expect(parseFloat(bar(/^1\. d4/))).toBeLessThan(100)
     expect(parseFloat(bar(/^1\. d4/))).toBeGreaterThan(

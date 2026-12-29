@@ -78,9 +78,9 @@ Openings:
 - The name and ECO code of the opening above the move list. Positions are compared, not the
   order of moves, so transpositions are recognized too.
 - "Openings" in the toolbar shows the known moves on a thin frame around the board, from
-  1024px up. The length of a tile follows the number of named lines after the move, not how
-  often it is played. Point at a tile to see the name of the opening, click it to play the
-  move. With the keyboard: Tab to the frame, arrows between the moves, Enter to play.
+  1024px up. The length of a tile follows how often the move is played on Lichess. Point at
+  a tile to see the name of the opening, its part of the games and their results, click it
+  to play the move. With the keyboard: Tab to the frame, arrows between the moves, Enter to play.
 - With the engine on, its three best moves have their number and color on the tiles. Its
   best move outside the known lines has a dashed tile of its own. The next move of the game
   is underlined.
@@ -224,7 +224,15 @@ in `apps/web/scripts/build-openings.mjs` and run:
 
 ```bash
 pnpm --filter web openings:build
+pnpm --filter web openings:games
 ```
+
+The second command counts how often each move is played and how those games end, and saves it
+to `apps/web/lib/chess/openings-games.json`. It reads the first million games of one month
+that are blitz, rapid or classical, between players rated 1800 and up and without bots, from
+the [Lichess database](https://database.lichess.org/). It needs the `zstd` command, downloads
+a few gigabytes and keeps none of the games. The month is `MONTH` in
+`apps/web/scripts/build-popularity.mjs`. The app itself never asks Lichess about a position.
 
 ## Testing and Release Quality Gate
 
@@ -284,5 +292,6 @@ app links to it and to the
 [source code of that version](https://github.com/nmrugg/stockfish.js/tree/v19.0.1).
 
 Opening names and lines come from
-[lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), released under
+[lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), and the numbers
+of games from the [Lichess database](https://database.lichess.org/). Both are released under
 the [CC0 Public Domain Dedication](https://creativecommons.org/publicdomain/zero/1.0/).

@@ -1,11 +1,17 @@
 import { Chess } from "chess.js"
 import { describe, expect, it } from "vitest"
 
-import { createOpeningBook, type OpeningsData } from "@/lib/chess/openings"
+import {
+  createOpeningBook,
+  loadOpeningBook,
+  type OpeningsData,
+  type OpeningsGames,
+} from "@/lib/chess/openings"
 import { positionKey } from "@/lib/chess/position-key.mjs"
 import data from "@/lib/chess/openings-data.json"
+import games from "@/lib/chess/openings-games.json"
 
-const book = createOpeningBook(data)
+const book = createOpeningBook(data, games)
 
 function fenAfter(...moves: string[]): string {
   const game = new Chess()
@@ -20,41 +26,54 @@ describe("opening book", () => {
     expect(italian?.opening).toEqual({ eco: "C50", name: "Italian Game" })
   })
 
-  it("lists the known moves, the most named lines first", () => {
+  it("lists the known moves, the most played first", () => {
     const start = book.find(fenAfter())
-    const lines = start?.moves.map((move) => move.lines) ?? []
+    const counts = start?.moves.map((move) => move.games) ?? []
 
     expect(start?.opening).toBeNull()
     expect(start?.moves).toHaveLength(20)
-    expect(start?.moves).toContainEqual({
+    expect(start?.moves[0]).toEqual({
       san: "e4",
       uci: "e2e4",
-      lines: expect.any(Number),
+      games: expect.any(Number),
+      share: expect.any(Number),
+      results: {
+        white: expect.any(Number),
+        draws: expect.any(Number),
+        black: expect.any(Number),
+      },
       opening: { eco: "B00", name: "King's Pawn Game" },
     })
-    expect(lines).toEqual([...lines].sort((a, b) => b - a))
+    expect(counts).toEqual([...counts].sort((a, b) => b - a))
+    // Every first move is known, so they cover all the counted games.
+    expect(counts.reduce((sum, count) => sum + count, 0)).toBe(games.games)
   })
 
-  it("counts the named lines after a move, the new position included", () => {
-    // All 3865 names are reachable from the start.
-    const linesAfter = (san: string, ...before: string[]) =>
-      book.find(fenAfter(...before))?.moves.find((move) => move.san === san)
-        ?.lines
-
-    expect(linesAfter("e4")).toBeLessThan(3865)
-    expect(linesAfter("e4")).toBeGreaterThan(linesAfter("c5", "e4") ?? 0)
-    // Two names are left here: the position after 5. O-O and the Gent Gambit.
-    const last = ["Nh3", "d5", "g3", "e5", "f4", "Bxh3", "Bxh3", "exf4"]
-    expect(book.find(fenAfter(...last))?.moves).toHaveLength(1)
-    expect(linesAfter("O-O", ...last)).toBe(2)
+  it("has no part of the games over the whole", () => {
+    const seen = new Set<string>()
+    const visit = (fen: string, ply: number) => {
+      if (ply === 4 || seen.has(positionKey(fen))) return
+      seen.add(positionKey(fen))
+      const moves = book.find(fen)?.moves ?? []
+      const shares = moves.map(({ share }) => share ?? 0)
+      expect(shares.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(1.000001)
+      for (const { san, results } of moves) {
+        if (results) {
+          const { white, draws, black } = results
+          expect(white + draws + black).toBeCloseTo(1)
+        }
+        visit(new Chess(fen).move(san).after, ply + 1)
+      }
+    }
+    visit(fenAfter(), 0)
+    expect(seen.size).toBeGreaterThan(400)
   })
 
   it("never goes around in a circle", () => {
     // 3... Nb8 is a named line, but 4. Bf1 only takes the bishop back.
-    const spanish = ["e4", "e5", "Nf3", "Nc6", "Bb5"]
-    const replies = book.find(fenAfter(...spanish))?.moves ?? []
-    expect(replies[0]?.san).toBe("a6")
-    expect(replies.find(({ san }) => san === "Nb8")?.lines).toBe(4)
+    const retreat = ["e4", "e5", "Nf3", "Nc6", "Bb5", "Nb8"]
+    const replies = book.find(fenAfter(...retreat))?.moves ?? []
+    expect(replies.map(({ san }) => san)).not.toContain("Bf1")
 
     const done = new Set<string>()
     const visit = (fen: string, path: string[]) => {
@@ -125,28 +144,93 @@ describe("opening book", () => {
 
 describe("damaged openings data", () => {
   const small: OpeningsData = {
-    keys: "8/8/8/8/8/8/8/8/w/-/-\n///////R/b//",
-    lines: "1\n1",
-    moves: "a2a3 a3 1\n",
-    openings: "\nA00 Test Opening",
+    source: "test",
+    keys: "8/8/8/8/8/8/8/8/w/-/-\n///////R/b//\n//////R//b//",
+    moves: "a2a3 a3 1,b2b3 b3 2\n\n",
+    openings: "\nA00 Test Opening\n",
+  }
+  const played: OpeningsGames = {
+    openings: "test",
+    positions: "400\n3\n0",
+    moves: ",100 60 40\n\n",
   }
 
   it("reads the small example that the cases below damage", () => {
-    const { find } = createOpeningBook(small)
+    const { find } = createOpeningBook(small, played)
 
-    expect(find("8/8/8/8/8/8/8/8 w - - 0 1")?.moves).toHaveLength(1)
     expect(find("8/8/8/8/8/8/8/R b - - 0 1")?.opening?.eco).toBe("A00")
+    // Sorted by games, though the file has the other order.
+    expect(find("8/8/8/8/8/8/8/8 w - - 0 1")?.moves).toEqual([
+      {
+        san: "b3",
+        uci: "b2b3",
+        games: 200,
+        share: 0.5,
+        results: { white: 0.5, draws: 0.3, black: 0.2 },
+        opening: null,
+      },
+      {
+        san: "a3",
+        uci: "a2a3",
+        games: 0,
+        share: 0,
+        results: null,
+        opening: { eco: "A00", name: "Test Opening" },
+      },
+    ])
+  })
+
+  it("gives no percentages for a few games", () => {
+    const few = { ...played, positions: "99\n3\n0", moves: ",50 9 40\n\n" }
+    const { find } = createOpeningBook(small, few)
+
+    expect(find("8/8/8/8/8/8/8/8 w - - 0 1")?.moves[0]).toMatchObject({
+      games: 99,
+      share: null,
+      results: null,
+    })
   })
 
   it.each([
-    ["a missing row", { lines: "1" }],
-    ["a move to a position that is not there", { moves: "a2a3 a3 9\n" }],
-    ["a move without a target", { moves: "a2a3 a3\n" }],
-    ["a count that is not a number", { lines: "1\nx" }],
-    ["a position that no move leads to", { moves: "\n" }],
-    ["a cut key", { keys: "8/8/8/8 w\n///////R/b//" }],
-    ["no data", { keys: "", lines: "", moves: "", openings: "" }],
+    ["a missing row", { openings: "" }],
+    [
+      "a move to a position that is not there",
+      { moves: "a2a3 a3 9,b2b3 b3 2\n\n" },
+    ],
+    ["a move without a target", { moves: "a2a3 a3,b2b3 b3 2\n\n" }],
+    ["a position that no move leads to", { moves: "\n\n" }],
+    ["a cut key", { keys: "8/8/8/8 w\n///////R/b//\n//////R//b//" }],
+    ["no data", { keys: "", moves: "", openings: "" }],
   ])("throws on %s", (_, damage) => {
-    expect(() => createOpeningBook({ ...small, ...damage })).toThrow(/Damaged/)
+    expect(() => createOpeningBook({ ...small, ...damage }, played)).toThrow(
+      /Damaged/
+    )
+  })
+
+  it.each([
+    ["for other openings", { openings: "older" }],
+    ["with a missing row", { positions: "400\n3" }],
+    ["with a missing move", { moves: "100 60 40\n\n" }],
+    ["with a missing result", { moves: ",100 60\n\n" }],
+    ["with a count that is not a number", { moves: ",100 x 40\n\n" }],
+    ["with a total that is not a number", { positions: "x\n3\n0" }],
+  ])("throws on games %s", (_, damage) => {
+    expect(() => createOpeningBook(small, { ...played, ...damage })).toThrow(
+      /Damaged/
+    )
+  })
+})
+
+describe("loadOpeningBook", () => {
+  it("gives the same book in slices", async () => {
+    const sliced = await loadOpeningBook(data, games)
+    for (const fen of [fenAfter(), fenAfter("e4", "c5"), fenAfter("d4")]) {
+      expect(sliced.find(fen)).toEqual(book.find(fen))
+    }
+  })
+
+  it("refuses damaged data as a whole", async () => {
+    const damaged = { ...games, positions: `${games.positions}\n1` }
+    await expect(loadOpeningBook(data, damaged)).rejects.toThrow("Damaged")
   })
 })

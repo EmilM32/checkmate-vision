@@ -1,5 +1,6 @@
 // Builds lib/chess/openings-data.json, the named openings and the moves that
-// lead to them. Run it by hand after changing COMMIT: `pnpm openings:build`.
+// lead to them. Run it by hand after changing COMMIT: `pnpm openings:build`, and
+// then `pnpm openings:games`, because the games follow the order of this file.
 // The output depends only on COMMIT and on chess.js.
 import { writeFileSync } from "node:fs"
 import { join } from "node:path"
@@ -118,7 +119,10 @@ for (const position of positions.values()) {
   position.lines = reached.filter(({ opening }) => opening).length
 }
 
-/** The most named lines first. @param {Position} position */
+/**
+ * The most named lines first, for moves without games in openings-games.json.
+ * @param {Position} position
+ */
 function sortedMoves({ moves }) {
   return [...moves]
     .map(([uci, move]) => ({ uci, ...move }))
@@ -164,7 +168,6 @@ const data = {
   source: `https://github.com/${REPOSITORY}/tree/${COMMIT}`,
   license: "CC0-1.0",
   keys: keys.join("\n"),
-  lines: list.map(({ lines }) => lines).join("\n"),
   moves: moves.join("\n"),
   openings: list.map(({ opening }) => opening).join("\n"),
 }

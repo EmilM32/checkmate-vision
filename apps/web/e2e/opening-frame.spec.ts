@@ -200,6 +200,17 @@ test.describe("frame with openings", () => {
     await page.waitForTimeout(700)
     expect(await session(page)).toBe(saved)
 
+    // A more popular move has a longer tile.
+    await label(page, "e2e4").hover()
+    await expect(preview).toContainText(/\d+% partii/)
+    await expect(preview).toContainText(/Wygrane białych \d+%, remisy \d+%/)
+    const outline = (uci: string) =>
+      tile(page, uci)
+        .locator("path")
+        .evaluate((path: SVGPathElement) => path.getTotalLength())
+    expect(await outline("e2e4")).toBeGreaterThan(await outline("d2d4"))
+    expect(await outline("d2d4")).toBeGreaterThan(await outline("c2c4"))
+
     // Two moves of a variation, then another one in its place.
     await label(page, "d2d4").click()
     await label(page, "g8f6").click()
@@ -305,7 +316,7 @@ test.describe("frame with openings", () => {
 
     await expect(tile(page, "d2d4")).toHaveAttribute("data-engine", "1")
     await expect(tile(page, "e2e4")).toHaveAccessibleName(
-      "e4, Debiut piona królewskiego, Ruch nr 2 silnika, Następny ruch w partii"
+      /^e4, Debiut piona królewskiego, Ruch nr 2 silnika, Następny ruch w partii, \d+% partii, Wygrane białych \d+%/
     )
     await expect(tile(page, "g1f3")).toHaveAttribute("data-engine", "3")
 

@@ -7,12 +7,15 @@ import {
 } from "@/lib/chess/opening-frame"
 import { createOpeningBook } from "@/lib/chess/openings"
 import data from "@/lib/chess/openings-data.json"
+import games from "@/lib/chess/openings-games.json"
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-const move = (san: string, lines: number) => ({
+const move = (san: string, count: number) => ({
   san,
   uci: san,
-  lines,
+  games: count,
+  share: null,
+  results: null,
   opening: null,
 })
 
@@ -84,9 +87,9 @@ describe("layoutFrame", () => {
     expect(rest.at(-2)?.middle.x).toBeCloseTo(first.at(-2)!.middle.x)
   })
 
-  it("makes a tile with four times the lines twice as long", () => {
+  it("makes a tile with twice the games twice as long", () => {
     const [first, second] = layoutFrame(
-      [move("e4", 4), move("d4", 1)],
+      [move("e4", 2000), move("d4", 1000)],
       700,
       670
     )
@@ -94,8 +97,18 @@ describe("layoutFrame", () => {
     expect(area(first!) / area(second!)).toBeCloseTo(2, 0)
   })
 
+  it("shares the strip evenly between moves without games", () => {
+    const [first, second] = layoutFrame(
+      [move("e4", 0), move("d4", 0)],
+      700,
+      670
+    )
+
+    expect(area(first!)).toBeCloseTo(area(second!))
+  })
+
   // Sizes from small windows to large ones, and each corner of the strip.
-  const positions = createOpeningBook(data)
+  const positions = createOpeningBook(data, games)
   const known = [START]
     .concat(
       "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",

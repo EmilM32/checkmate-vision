@@ -7,15 +7,24 @@ import { VariationUndo } from "@/components/board/variation-undo"
 import { LoadError } from "@/components/layout/load-error"
 import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
-import { useKnownMoves } from "@/hooks/use-known-moves"
+import { formatShare, useKnownMoves } from "@/hooks/use-known-moves"
 import { PV_LINE_COLORS } from "@/lib/chess/pv-line-colors"
 
 /** The known moves on a phone, where a frame would make the board too small. */
 export function OpeningList() {
   const { t } = useI18n()
   const { canRestoreVariation } = useGame()
-  const { moves, marks, describeMark, message, failed, retry, goBack, play } =
-    useKnownMoves()
+  const {
+    moves,
+    marks,
+    describeMark,
+    describeGames,
+    message,
+    failed,
+    retry,
+    goBack,
+    play,
+  } = useKnownMoves()
   const areaRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const focusFirst = useRef(false)
@@ -31,7 +40,7 @@ export function OpeningList() {
     listRef.current?.querySelector("button")?.focus({ preventScroll: true })
   }, [moves])
 
-  const mostLines = moves[0]?.lines ?? 1
+  const mostGames = moves[0]?.games ?? 0
 
   return (
     <div
@@ -87,7 +96,8 @@ export function OpeningList() {
           ref={listRef}
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
         >
-          {moves.map(({ uci, label, name, eco, lines }) => {
+          {moves.map((move) => {
+            const { uci, label, name, eco, games, share } = move
             const mark = marks.get(uci)
             return (
               <li key={uci}>
@@ -128,22 +138,32 @@ export function OpeningList() {
                         </span>
                       </>
                     ) : null}
-                    {/* As long as the tile on the frame: the square root of the
-                      number of named lines. */}
+                    {/* The length follows the number of games, as on the
+                      frame. */}
                     <span
                       aria-hidden="true"
-                      data-testid="opening-lines"
-                      className="mt-1 block h-1 rounded-full bg-muted-foreground/60"
-                      style={{
-                        width: `${100 * Math.sqrt(lines / mostLines)}%`,
-                      }}
-                    />
-                  </span>
-                  {mark ? (
-                    <span className="sr-only">
-                      {describeMark(mark).join(", ")}
+                      className="flex items-center gap-2"
+                    >
+                      <span className="flex-1">
+                        <span
+                          data-testid="opening-share"
+                          className="block h-1 rounded-full bg-muted-foreground/60"
+                          style={{
+                            width: `${(100 * (games + 1)) / (mostGames + 1)}%`,
+                          }}
+                        />
+                      </span>
+                      <span className="w-8 text-right text-xs leading-4 text-muted-foreground tabular-nums">
+                        {share === null ? "" : formatShare(share)}
+                      </span>
                     </span>
-                  ) : null}
+                  </span>
+                  <span className="sr-only">
+                    {[
+                      ...(mark ? describeMark(mark) : []),
+                      ...describeGames(move),
+                    ].join(", ")}
+                  </span>
                   {mark?.engine ? (
                     <span
                       aria-hidden="true"

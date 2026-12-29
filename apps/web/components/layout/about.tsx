@@ -12,6 +12,7 @@ import {
 
 const REPOSITORY_URL = "https://github.com/EmilM32/checkmate-vision"
 const OPENINGS_URL = "https://github.com/lichess-org/chess-openings"
+const GAMES_URL = "https://database.lichess.org/"
 const CC0_URL = "https://creativecommons.org/publicdomain/zero/1.0/"
 
 function AboutLink({ href, children }: { href: string; children: ReactNode }) {
@@ -69,11 +70,12 @@ export function About() {
       </div>
 
       <div className="mt-2 rounded-md border border-border/60 bg-muted/25 p-2 leading-snug text-muted-foreground">
-        <p className="font-semibold text-foreground">Lichess chess-openings</p>
+        <p className="font-semibold text-foreground">Lichess</p>
         <p className="mt-1">{t("about.openings")}</p>
         <ul className="mt-1">
           <AboutLink href={CC0_URL}>{t("about.openingsLicense")}</AboutLink>
           <AboutLink href={OPENINGS_URL}>{t("about.openingsSource")}</AboutLink>
+          <AboutLink href={GAMES_URL}>{t("about.openingsGames")}</AboutLink>
         </ul>
       </div>
     </div>
