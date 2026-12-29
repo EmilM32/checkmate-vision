@@ -10,9 +10,9 @@ or English, without an account.
 The app runs Stockfish (WASM) in the browser worker layer, so core analysis does not
 require a backend.
 
-![CheckMate Vision on a computer: move list and evaluation chart, the board with engine arrows, and the analysis panel](docs/images/desktop.png)
+![CheckMate Vision on a computer: move list and evaluation chart, the board with engine arrows inside a frame of known opening moves, and the analysis panel](docs/images/desktop.png)
 
-<img src="docs/images/phone.png" alt="CheckMate Vision on a phone: the board with navigation, toolbar and tabs below it" width="280">
+<img src="docs/images/phone.png" alt="CheckMate Vision on a phone: the board with navigation, toolbar and tabs below it, and the list of known opening moves" width="280">
 
 ## Table of Contents
 
