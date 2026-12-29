@@ -285,6 +285,8 @@
     "lineEnd": "End of known lines",
     "covered": "Continuations are hidden until you reveal them",
     "frameFailed": "The openings could not be loaded.",
+    "variationReplaced": "Variation replaced",
+    "undo": "Undo",
     "label": "Opening",
     "unnamed": "No name yet",
     "endOfKnown": "end of known lines",

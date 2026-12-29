@@ -17,6 +17,7 @@ import { LazyEvalChart } from "@/components/analysis/lazy-eval-chart"
 import { MoveInput } from "@/components/board/move-input"
 import { OpeningFrame } from "@/components/board/opening-frame"
 import { PlayerBar } from "@/components/board/player-bar"
+import { VariationUndo } from "@/components/board/variation-undo"
 import { AnalysisPanel } from "@/components/layout/analysis-panel"
 import { PageHeader } from "@/components/layout/page-header"
 import { BoardPanel } from "@/components/layout/board-panel"
@@ -73,6 +74,7 @@ export function MainLayout() {
   const { t } = useI18n()
   const [mobileTab, setMobileTab] = useState<MobileTab>("analysis")
   const boardExportRef = useRef<HTMLElement>(null)
+  const openingFrameRef = useRef<HTMLDivElement>(null)
   // Moves are made on the board, so the field is opened on demand. There is
   // one under the board from lg up and one below the toolbar on a phone.
   const [moveInputOpen, setMoveInputOpen] = useState(false)
@@ -162,15 +164,26 @@ export function MainLayout() {
                       : "lg:w-[min(100cqw,calc(100cqh-9rem))]"
                   }`}
                 >
-                  <div className={`pl-8 ${framed ? "lg:pl-0" : "lg:pl-7"}`}>
-                    <PlayerBar color={topPlayerColor} />
+                  <div
+                    className={`flex items-center pl-8 ${
+                      framed ? "lg:gap-2 lg:pl-0" : "lg:pl-7"
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <PlayerBar color={topPlayerColor} />
+                    </div>
+                    {framed ? (
+                      <div className="hidden lg:block">
+                        <VariationUndo returnFocusRef={openingFrameRef} />
+                      </div>
+                    ) : null}
                   </div>
                   <div
                     className={`relative flex items-stretch ${
                       framed ? "lg:p-[37px]" : ""
                     }`}
                   >
-                    {framed ? <OpeningFrame /> : null}
+                    {framed ? <OpeningFrame areaRef={openingFrameRef} /> : null}
                     <EvalBar />
                     <div className="min-w-0 flex-1">
                       <BoardPanel exportRef={boardExportRef} />

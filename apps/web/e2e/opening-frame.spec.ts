@@ -8,6 +8,9 @@ const frame = (page: Page) =>
 const tile = (page: Page, uci: string) =>
   frame(page).locator(`[data-move="${uci}"]`)
 
+// The middle of a tile that goes around a corner is on the board.
+const label = (page: Page, uci: string) => tile(page, uci).locator("text")
+
 async function boardSize(page: Page) {
   return Math.round((await board(page).boundingBox())!.width)
 }
@@ -33,8 +36,9 @@ test.describe("frame with openings", () => {
 
       await button(page, "Otwarcia").click()
       await expect(tile(page, "e2e4")).toBeVisible()
-      await expect(frame(page).getByRole("img")).toHaveAccessibleName(
-        /^e4, .*Pozostałe ruchy: 9$/
+      await expect(tile(page, "e2e4")).toHaveAccessibleName(/^e4, Debiut/)
+      await expect(tile(page, "rest")).toHaveAccessibleName(
+        "Pozostałe ruchy: 9"
       )
       expect(await boardSize(page)).toBeGreaterThanOrEqual(smallest)
 
@@ -164,5 +168,97 @@ test.describe("frame with openings", () => {
     await expect(frame(page)).toHaveCount(0)
     await expect(button(page, "Otwarcia")).toHaveCount(0)
     expect(await boardSize(page)).toBe(before)
+  })
+
+  const session = (page: Page) =>
+    page.evaluate(() => localStorage.getItem("checkmate-vision:session"))
+  const moves = (page: Page) => page.locator("[data-testid=move-list]:visible")
+
+  test("previews and plays moves with the mouse", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await open(page, "/?sample=1")
+    await button(page, "Otwarcia").click()
+    await button(page, "Wróć do znanych linii").click()
+    await page.keyboard.press("Home")
+    await expect(tile(page, "e2e4")).toBeVisible()
+    await page.waitForTimeout(700) // The session is saved after a delay.
+
+    // Every preview stays inside the frame.
+    const saved = await session(page)
+    const preview = page.getByTestId("opening-preview")
+    const box = (await frame(page).boundingBox())!
+    const count = await frame(page).locator("[data-move]").count()
+    for (let index = 0; index < count; index++) {
+      await frame(page).locator("[data-move] text").nth(index).hover()
+      await expect(preview).toBeVisible()
+      const shown = (await preview.boundingBox())!
+      expect(shown.x).toBeGreaterThanOrEqual(box.x)
+      expect(shown.y).toBeGreaterThanOrEqual(box.y)
+      expect(shown.x + shown.width).toBeLessThanOrEqual(box.x + box.width)
+      expect(shown.y + shown.height).toBeLessThanOrEqual(box.y + box.height)
+    }
+    await page.waitForTimeout(700)
+    expect(await session(page)).toBe(saved)
+
+    // Two moves of a variation, then another one in its place.
+    await label(page, "d2d4").click()
+    await label(page, "g8f6").click()
+    await expect(moves(page)).toContainText("Nf6")
+    // The arrows still step through the game after a click.
+    await expect(page.locator(":focus")).toHaveCount(0)
+    await page.keyboard.press("ArrowLeft")
+    await page.keyboard.press("ArrowLeft")
+    await expect(tile(page, "e2e4")).toBeVisible()
+    await label(page, "c2c4").click()
+    await expect(moves(page)).toContainText("c4")
+    await expect(moves(page)).toContainText("Bh6")
+    await expect(page.getByText("Zastąpiono wariant")).toBeVisible()
+    const position = await board(page).boundingBox()
+
+    await button(page, "Cofnij").click()
+    await expect(button(page, "Cofnij")).toHaveCount(0)
+    await expect(moves(page)).toContainText("Nf6")
+    await expect(tile(page, "e2e4")).toBeVisible()
+    expect(await board(page).boundingBox()).toEqual(position)
+  })
+
+  test("goes through an opening with the keyboard alone", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await open(page)
+    await button(page, "Otwarcia").focus()
+    await page.keyboard.press("Enter")
+    await expect(tile(page, "e2e4")).toBeVisible()
+
+    // One stop for Tab between the frame and what follows it.
+    for (let presses = 0; presses < 30; presses++) {
+      await page.keyboard.press("Shift+Tab")
+      if (
+        await tile(page, "e2e4").evaluate((n) => n === document.activeElement)
+      )
+        break
+    }
+    await expect(tile(page, "e2e4")).toBeFocused()
+    await page.keyboard.press("Enter")
+    for (const uci of ["c7c5", "g1f3", "d7d6"]) {
+      await expect(tile(page, uci)).toBeVisible()
+      for (let presses = 0; presses < 12; presses++) {
+        if (await tile(page, uci).evaluate((n) => n === document.activeElement))
+          break
+        await page.keyboard.press("ArrowRight")
+      }
+      await expect(tile(page, uci)).toBeFocused()
+      await page.keyboard.press("Enter")
+    }
+
+    await expect(moves(page)).toContainText("d6")
+    // The arrows moved between the tiles and not through the game.
+    await expect(moves(page).locator('[aria-current="step"]')).toHaveText("d6")
+    await expect(tile(page, "d2d4")).toBeVisible()
+    await expect(frame(page).locator(":focus")).toHaveAttribute(
+      "data-move",
+      /^[a-h][1-8][a-h][1-8]$/
+    )
+    await page.keyboard.press("Shift+Tab")
+    await expect(frame(page).locator(":focus")).toHaveCount(0)
   })
 })

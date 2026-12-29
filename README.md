@@ -79,7 +79,11 @@ Openings:
   order of moves, so transpositions are recognized too.
 - "Openings" in the toolbar shows the known moves on a thin frame around the board, from
   1024px up. The length of a tile follows the number of named lines after the move, not how
-  often it is played.
+  often it is played. Point at a tile to see the name of the opening, click it to play the
+  move. With the keyboard: Tab to the frame, arrows between the moves, Enter to play.
+- In the middle of a game a move from the frame starts a variation and the game stays as it
+  was. When it takes the place of an earlier variation, "Undo" above the board brings that
+  one back.
 - "End of known lines" on the move list shows where the game leaves the named openings. It
   says nothing about the quality of the next move.
 

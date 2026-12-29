@@ -23,6 +23,8 @@ export type OpeningMove = {
   uci: string
   /** Known lines with a name after this move. Not how often it is played. */
   lines: number
+  /** The name of the position after this move, when it has its own. */
+  opening: Opening | null
 }
 
 export type OpeningPosition = {
@@ -59,6 +61,7 @@ export function createOpeningBook(data: OpeningsData): OpeningBook {
     throw new Error("Damaged openings data: columns of different length")
   }
 
+  const names = openings.map(parseOpening)
   const book = new Map<string, OpeningPosition>()
   const keyParts: string[][] = []
   keyParts[0] = keys[0]!.split("/")
@@ -68,7 +71,7 @@ export function createOpeningBook(data: OpeningsData): OpeningBook {
     if (parts?.length !== KEY_PARTS || parts.includes("")) throw damaged(index)
 
     const position: OpeningPosition = {
-      opening: parseOpening(openings[index]!),
+      opening: names[index]!,
       moves: [],
     }
     for (const move of moves[index] ? moves[index]!.split(",") : []) {
@@ -77,7 +80,7 @@ export function createOpeningBook(data: OpeningsData): OpeningBook {
       const count = lines[target]
       if (!uci || !san || !count) throw damaged(index)
 
-      position.moves.push({ san, uci, lines: count })
+      position.moves.push({ san, uci, lines: count, opening: names[target]! })
       keyParts[target] ??= keys[target]!.split("/").map(
         (part, i) => part || parts[i] || ""
       )

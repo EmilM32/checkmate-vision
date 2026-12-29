@@ -2,6 +2,7 @@ import { Chess } from "chess.js"
 import { describe, expect, it } from "vitest"
 
 import { createOpeningBook, type OpeningsData } from "@/lib/chess/openings"
+import { positionKey } from "@/lib/chess/position-key.mjs"
 import data from "@/lib/chess/openings-data.json"
 
 const book = createOpeningBook(data)
@@ -29,6 +30,7 @@ describe("opening book", () => {
       san: "e4",
       uci: "e2e4",
       lines: expect.any(Number),
+      opening: { eco: "B00", name: "King's Pawn Game" },
     })
     expect(lines).toEqual([...lines].sort((a, b) => b - a))
   })
@@ -45,6 +47,26 @@ describe("opening book", () => {
     const last = ["Nh3", "d5", "g3", "e5", "f4", "Bxh3", "Bxh3", "exf4"]
     expect(book.find(fenAfter(...last))?.moves).toHaveLength(1)
     expect(linesAfter("O-O", ...last)).toBe(2)
+  })
+
+  it("never goes around in a circle", () => {
+    // 3... Nb8 is a named line, but 4. Bf1 only takes the bishop back.
+    const spanish = ["e4", "e5", "Nf3", "Nc6", "Bb5"]
+    const replies = book.find(fenAfter(...spanish))?.moves ?? []
+    expect(replies[0]?.san).toBe("a6")
+    expect(replies.find(({ san }) => san === "Nb8")?.lines).toBe(4)
+
+    const done = new Set<string>()
+    const visit = (fen: string, path: string[]) => {
+      expect(path).not.toContain(positionKey(fen))
+      if (done.has(positionKey(fen))) return
+      for (const { san } of book.find(fen)?.moves ?? []) {
+        visit(new Chess(fen).move(san).after, [...path, positionKey(fen)])
+      }
+      done.add(positionKey(fen))
+    }
+    visit(fenAfter(), [])
+    expect(done.size).toBeGreaterThan(7000)
   })
 
   it("finds the same position after another order of moves", () => {
@@ -72,10 +94,12 @@ describe("opening book", () => {
     for (let ply = 0; ply < 3; ply++) {
       const next: string[] = []
       for (const fen of shown) {
-        for (const { san, uci } of book.find(fen)?.moves ?? []) {
+        for (const { san, uci, opening } of book.find(fen)?.moves ?? []) {
           const move = new Chess(fen).move(san)
           expect(move.lan).toBe(uci)
-          expect(book.find(move.after), `${fen} ${san}`).not.toBeNull()
+          const after = book.find(move.after)
+          expect(after, `${fen} ${san}`).not.toBeNull()
+          expect(opening).toEqual(after?.opening)
           if (!seen.has(move.after)) next.push(move.after)
           seen.add(move.after)
         }

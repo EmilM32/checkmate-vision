@@ -285,6 +285,8 @@
     "lineEnd": "Koniec znanych linii",
     "covered": "Kontynuacje zakryte do odkrycia",
     "frameFailed": "Nie udało się wczytać otwarć.",
+    "variationReplaced": "Zastąpiono wariant",
+    "undo": "Cofnij",
     "label": "Otwarcie",
     "unnamed": "Jeszcze bez nazwy",
     "endOfKnown": "koniec znanych linii",

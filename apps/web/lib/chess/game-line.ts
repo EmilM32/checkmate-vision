@@ -168,6 +168,9 @@ function lineAfterMove(state: GameState, entry: MoveEntry): GameLine {
   }
 
   if (variation && variationIndex !== null) {
+    if (variation.moves[variationIndex]?.san === entry.san) {
+      return { ...base, variationIndex: variationIndex + 1 }
+    }
     const moves = [...variation.moves.slice(0, variationIndex), entry]
     return {
       ...base,
@@ -189,6 +192,14 @@ function lineAfterMove(state: GameState, entry: MoveEntry): GameLine {
 
   if (history[currentMoveIndex]?.san === entry.san) {
     return { ...base, currentMoveIndex: currentMoveIndex + 1 }
+  }
+
+  // The first move of the variation goes into it, and keeps its other moves.
+  if (
+    variation?.branchIndex === currentMoveIndex &&
+    variation.moves[0]?.san === entry.san
+  ) {
+    return { ...base, variationIndex: 1 }
   }
 
   // A different move mid-game starts a variation; the game is kept.
@@ -247,6 +258,33 @@ export function branchVariation(
   } catch {
     return null
   }
+}
+
+/** What a new variation took the place of, and where the player was then. */
+export type ReplacedVariation = Pick<
+  GameState,
+  "currentMoveIndex" | "variation" | "variationIndex"
+>
+
+/** Some moves of the variation in `before` are gone in `after`. */
+export function losesVariationMoves(
+  before: GameState,
+  after: GameState
+): boolean {
+  if (!before.variation || before.variation === after.variation) return false
+  return (
+    before.variation.branchIndex !== after.variation?.branchIndex ||
+    before.variation.moves.some(
+      ({ fen }, index) => after.variation?.moves[index]?.fen !== fen
+    )
+  )
+}
+
+export function restoreVariation(
+  state: GameState,
+  { currentMoveIndex, variation, variationIndex }: ReplacedVariation
+): GameState {
+  return deriveState({ ...state, currentMoveIndex, variation, variationIndex })
 }
 
 export function clearVariation(state: GameState): GameState {

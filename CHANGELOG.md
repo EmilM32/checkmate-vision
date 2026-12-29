@@ -14,6 +14,9 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 - "Openings" in the toolbar puts a thin frame with the known moves around the board, from
   1024px up. A longer tile means more named lines, not a more popular move. Outside the known
   lines the frame says so and leads back to them.
+- Moves on the openings frame can be played with the mouse or the keyboard, and each shows
+  the name of its opening first. The "+9" tile leads to the rest of the moves. "Undo" brings
+  back a variation that a move from the frame replaced.
 - "End of known lines" on the move list, after the last position found in the openings data.
 - Data on known openings from the Lichess set: 3865 named lines, found by position. It is
   downloaded when a game is loaded. "Help" names the source and its license.
@@ -31,6 +34,8 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
   repeated pieces share one icon with a count, such as "×2". A tooltip and screen readers
   give the total and the names. On a narrow screen the rating and then the name make room
   for them.
+- Playing a move that the variation already has goes on in the variation. Before, it removed
+  the moves after it.
 - The "Type a move" field is opened from the "more options" menu.
 - Below 1024px the Analysis/Practice switch and the "Net/Split" heatmap labels are in the
   "more options" menu too, so the header, the toolbar and the first screen have more room.

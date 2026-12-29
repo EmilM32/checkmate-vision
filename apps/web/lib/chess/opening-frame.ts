@@ -24,6 +24,8 @@ export type FrameTile = {
   points: Point[]
   /** Where the label goes, or null when the tile is too small for it. */
   text: { x: number; y: number; rotate: 0 | 90 | -90 } | null
+  /** The middle of its longest part: top, right, bottom or left side. */
+  middle: { x: number; y: number; side: number }
 }
 
 /** Splits 1 by weight, but gives each weight at least `min`. */
@@ -53,11 +55,14 @@ export function shareLength(weights: number[], min: number): number[] {
  * Tiles with the known moves on a strip inside a `width` x `height` box, from
  * the middle of the top edge clockwise. A tile is as long as the square root
  * of its number of named lines, so one popular move does not take the strip.
+ * With `showRest` it has the moves over the limit; the last tile, always in the
+ * same place, then stands for the first ones.
  */
 export function layoutFrame(
   moves: OpeningMove[],
   width: number,
-  height: number
+  height: number,
+  showRest = false
 ): FrameTile[] {
   const w = width - 2 * FRAME_WIDTH
   const h = height - 2 * FRAME_WIDTH
@@ -99,7 +104,12 @@ export function layoutFrame(
     ]
   }
 
-  const shown = moves.length > MAX_MOVES + 1 ? moves.slice(0, MAX_MOVES) : moves
+  const shown =
+    moves.length <= MAX_MOVES + 1
+      ? moves
+      : showRest
+        ? moves.slice(MAX_MOVES)
+        : moves.slice(0, MAX_MOVES)
   const rest = moves.length - shown.length
   const items = shown.map(({ uci, san, lines }) => ({
     key: uci,
@@ -167,6 +177,7 @@ export function layoutFrame(
         : turned
           ? { x, y, rotate: side === 1 ? 90 : -90 }
           : null,
+      middle: { x, y, side },
     }
   })
 }
