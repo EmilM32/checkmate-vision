@@ -228,7 +228,7 @@ export function AnalysisPanel() {
 
         {/* Below lg the move list has its own tab, and from xl it lives in the
             game panel left of the board. */}
-        <div className="hidden min-h-42 flex-1 overflow-hidden px-4 py-3 lg:block xl:hidden">
+        <div className="hidden min-h-57 flex-1 overflow-hidden px-4 py-3 lg:block xl:hidden">
           <MovesSection />
         </div>
 

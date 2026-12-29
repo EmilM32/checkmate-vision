@@ -8,8 +8,12 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ### Added
 
-- Data on known openings from the Lichess set: 3865 named lines, found by position. Nothing on
-  the board uses it yet. "Help" names the source and its license.
+- The name and ECO code of the opening above the move list, for the game, a variation and a
+  position set from FEN. A position without its own name keeps the last one. The best known
+  openings have Polish names; the rest, and all variation names, stay in English.
+- "End of known lines" on the move list, after the last position found in the openings data.
+- Data on known openings from the Lichess set: 3865 named lines, found by position. It is
+  downloaded when a game is loaded. "Help" names the source and its license.
 - `/?sample=1` opens the app on the sample game, through the same code as the
   start card button. A saved game or custom position wins over the link and is
   never replaced; a saved empty board does not count as a game.

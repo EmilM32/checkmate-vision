@@ -75,6 +75,12 @@ Playing and browsing:
 - Player bars show names, ratings, clocks, the number of captured pieces of each kind
   and the material lead.
 
+Openings:
+- The name and ECO code of the opening above the move list. Positions are compared, not the
+  order of moves, so transpositions are recognized too.
+- "End of known lines" on the move list shows where the game leaves the named openings. It
+  says nothing about the quality of the next move.
+
 Analysis:
 - Live Stockfish analysis of the position: evaluation bar, three best lines and an arrow
   for the first move of each. Scores are always from White's perspective.
