@@ -7,7 +7,7 @@ import { Button } from "@workspace/ui/components/button"
 import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
 
-/** Brings back a variation that a move from the openings frame replaced. */
+/** Brings back a variation that one of the known moves replaced. */
 export function VariationUndo({
   returnFocusRef,
 }: {
@@ -26,7 +26,7 @@ export function VariationUndo({
           type="button"
           variant="outline"
           size="sm"
-          className="-my-1 h-7 px-2.5 pointer-coarse:h-11"
+          className="-my-1 h-11 px-2.5 lg:h-7 lg:pointer-coarse:h-11"
           onClick={() => {
             // The button can go away, so keep the focus by the board.
             returnFocusRef.current?.focus({ preventScroll: true })

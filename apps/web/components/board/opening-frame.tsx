@@ -17,25 +17,15 @@ import {
 import { Button } from "@workspace/ui/components/button"
 
 import { LoadError } from "@/components/layout/load-error"
-import { getCurrentLine } from "@/context/game-context"
-import { useEngine } from "@/hooks/use-engine"
 import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
-import { useOpeningBook } from "@/hooks/use-opening-book"
-import { useUI } from "@/hooks/use-ui"
+import { useKnownMoves, type KnownMove } from "@/hooks/use-known-moves"
 import {
   FRAME_WIDTH,
   LABEL_SIZE,
   layoutFrame,
   type FrameTile,
 } from "@/lib/chess/opening-frame"
-import { formatPlyLabel, getMoveNumbering } from "@/lib/chess/move-numbering"
-import { findOpeningLine } from "@/lib/chess/opening-line"
-import { getOpeningName, type OpeningName } from "@/lib/chess/opening-names"
-
-const NO_MOVES: never[] = []
-
-type TileInfo = { move: string; name: OpeningName | null; eco: string }
 
 const isRest = (key: string) => key === "rest"
 
@@ -47,7 +37,7 @@ const Tiles = memo(function Tiles({
   tabStop,
 }: {
   tiles: FrameTile[]
-  infos: Map<string, TileInfo>
+  infos: Map<string, KnownMove>
   restLabel: string
   tabStop: string | undefined
 }) {
@@ -124,7 +114,7 @@ function Preview({
   size,
 }: {
   tile: FrameTile
-  info: TileInfo | undefined
+  info: KnownMove | undefined
   restLabel: string
   size: { width: number; height: number }
 }) {
@@ -138,7 +128,7 @@ function Preview({
       {info ? (
         <>
           <p className="flex items-center gap-2 font-mono font-semibold">
-            {info.move}
+            {info.label}
             {info.eco ? (
               <span className="rounded bg-muted px-1.5 text-xs leading-5 font-normal text-foreground">
                 {info.eco}
@@ -174,11 +164,16 @@ export function OpeningFrame({
 }: {
   areaRef: RefObject<HTMLDivElement | null>
 }) {
-  const { t, locale } = useI18n()
-  const { state, makeMove, goToMove, goToVariationMove } = useGame()
-  const { state: engineState } = useEngine()
-  const { state: uiState } = useUI()
-  const { book, failed, retry } = useOpeningBook(true)
+  const { t } = useI18n()
+  const { state } = useGame()
+  const {
+    moves,
+    message,
+    failed,
+    retry,
+    goBack,
+    play: playMove,
+  } = useKnownMoves()
   const [size, setSize] = useState({ width: 0, height: 0 })
   // The position whose moves over the limit are shown.
   const [restOf, setRestOf] = useState<string | null>(null)
@@ -200,45 +195,14 @@ export function OpeningFrame({
     return () => observer.disconnect()
   }, [])
 
-  const covered = uiState.guessMode && !engineState.guessRevealed
-  const position = useMemo(
-    () => (book ? book.find(state.fen) : null),
-    [book, state.fen]
-  )
-  const moves = covered ? NO_MOVES : (position?.moves ?? NO_MOVES)
   const tiles = useMemo(
     () => layoutFrame(moves, size.width, size.height, showRest),
     [moves, size, showRest]
   )
-  const line = useMemo(
-    () =>
-      book
-        ? findOpeningLine(book, [
-            state.initialFen,
-            ...getCurrentLine(state).map(({ fen }) => fen),
-          ])
-        : null,
-    [book, state]
+  const infos = useMemo(
+    () => new Map(moves.map((move) => [move.uci, move])),
+    [moves]
   )
-  const lastKnown = position ? null : (line?.lastKnown ?? null)
-
-  // As above the move list, a move to a position without a name keeps the
-  // last one.
-  const lastOpening = line?.opening ?? null
-  const infos = useMemo(() => {
-    const number = formatPlyLabel(1, getMoveNumbering(state.fen))
-    return new Map(
-      moves.map(({ uci, san, opening }) => {
-        const shown = opening ?? lastOpening
-        const info: TileInfo = {
-          move: `${number} ${san}`,
-          name: shown ? getOpeningName(shown.name, locale) : null,
-          eco: shown?.eco ?? "",
-        }
-        return [uci, info]
-      })
-    )
-  }, [moves, lastOpening, locale, state.fen])
 
   const inView = (id: string | null) =>
     tiles.find(({ key }) => id === `${view} ${key}`)
@@ -274,13 +238,7 @@ export function OpeningFrame({
       focusTile.current = moveFocus
       return
     }
-    const played = makeMove(
-      key.slice(0, 2),
-      key.slice(2, 4),
-      key[4],
-      state.fen,
-      true
-    )
+    const played = playMove(key)
     focusTile.current = played && moveFocus
   }
 
@@ -320,26 +278,6 @@ export function OpeningFrame({
 
   // The button goes away on a click, so keep the focus in this place.
   const keepFocus = () => areaRef.current?.focus({ preventScroll: true })
-
-  function backToKnown(index: number) {
-    const branch = state.variation?.branchIndex ?? 0
-    keepFocus()
-    if (state.variationIndex !== null && index > branch) {
-      goToVariationMove(index - branch)
-    } else {
-      goToMove(index)
-    }
-  }
-
-  const message = covered
-    ? t("opening.covered")
-    : !book
-      ? null
-      : !position
-        ? t("opening.outside")
-        : moves.length === 0
-          ? t("opening.lineEnd")
-          : null
 
   return (
     <div
@@ -403,7 +341,7 @@ export function OpeningFrame({
       ) : null}
       {message || failed ? (
         <div className="absolute inset-x-0 top-0 z-10 flex h-[34px] items-center justify-center gap-2 text-sm">
-          {failed && !covered ? (
+          {failed ? (
             <div className="pointer-events-auto rounded-lg bg-background py-1 shadow-md ring-1 ring-foreground/10">
               <LoadError
                 message={t("opening.frameFailed")}
@@ -416,13 +354,16 @@ export function OpeningFrame({
           ) : (
             <>
               <span className="text-foreground">{message}</span>
-              {lastKnown !== null && !covered ? (
+              {goBack ? (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   className="pointer-events-auto h-[26px] px-2.5 dark:bg-background pointer-coarse:h-11"
-                  onClick={() => backToKnown(lastKnown)}
+                  onClick={() => {
+                    keepFocus()
+                    goBack()
+                  }}
                 >
                   {t("opening.backToKnown")}
                 </Button>
