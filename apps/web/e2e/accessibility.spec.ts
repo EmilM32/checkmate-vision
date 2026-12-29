@@ -131,6 +131,16 @@ for (const width of [1440, 390]) {
         }
 
         if (phone) {
+          await page.getByRole("tab", { name: "Otwarcia" }).click()
+          await expect(page.getByTestId("opening-list")).toBeVisible()
+          await expectNoViolations(page, "end of the known lines")
+          await button(page, "Pierwszy ruch").click()
+          await expect(
+            page.locator("[data-testid=opening-list] [data-move=e2e4]")
+          ).toBeVisible()
+          await expectNoViolations(page, "list of openings")
+          await page.getByRole("tab", { name: "Analiza" }).click()
+
           await button(page, "Heatmapa").click()
           await button(page, "Więcej opcji").click()
           await expect(page.getByRole("menu")).toBeVisible()

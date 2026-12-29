@@ -1210,6 +1210,15 @@ test.describe("touch targets", () => {
           page.getByTestId("variation").filter({ visible: true })
         ).toBeVisible()
         expect(await smallTargets(page)).toEqual([])
+
+        const openings = page.getByRole("tab", { name: "Otwarcia" })
+        if (await openings.isVisible()) {
+          await openings.click()
+          await expect(
+            page.getByTestId("opening-list").getByRole("button").first()
+          ).toBeVisible()
+          expect(await smallTargets(page)).toEqual([])
+        }
       })
     })
   }
@@ -1217,7 +1226,7 @@ test.describe("touch targets", () => {
   test("every phone tab controls an existing panel", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto("/")
-    for (const name of ["Ruchy", "Wykres", "Analiza"]) {
+    for (const name of ["Ruchy", "Otwarcia", "Wykres", "Analiza"]) {
       const tab = page.getByRole("tab", { name })
       await tab.click()
       await expect(tab).toHaveAttribute("data-state", "active")
@@ -1234,7 +1243,7 @@ test.describe("touch targets", () => {
           }
         })
       )
-      expect(panels).toHaveLength(3)
+      expect(panels).toHaveLength(4)
       for (const panel of panels) {
         expect(panel).toMatchObject({
           role: "tabpanel",
@@ -1459,7 +1468,7 @@ test.describe("mobile layout", () => {
         .fill("1. e4 e5 2. Nf3 Nc6")
       await page.getByRole("button", { name: "Wczytaj PGN" }).click()
 
-      for (const name of ["Analiza", "Ruchy", "Wykres"]) {
+      for (const name of ["Analiza", "Ruchy", "Otwarcia", "Wykres"]) {
         const tab = page.getByRole("tab", { name })
         await tab.click()
         await expect(tab).toHaveAttribute("data-state", "active")

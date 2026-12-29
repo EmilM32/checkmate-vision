@@ -11,6 +11,7 @@ import {
   TabsTrigger,
 } from "@workspace/ui/components/tabs"
 
+import { OpeningList } from "@/components/analysis/opening-list"
 import { MovesSection } from "@/components/analysis/moves-section"
 import { EvalBar } from "@/components/analysis/eval-bar"
 import { LazyEvalChart } from "@/components/analysis/lazy-eval-chart"
@@ -45,7 +46,7 @@ function useDiscardedSession() {
   )
 }
 
-const MOBILE_TABS = ["analysis", "moves", "chart"] as const
+const MOBILE_TABS = ["analysis", "moves", "openings", "chart"] as const
 type MobileTab = (typeof MOBILE_TABS)[number]
 
 function MobileTabContent({ activeTab }: { activeTab: MobileTab }) {
@@ -62,6 +63,16 @@ function MobileTabContent({ activeTab }: { activeTab: MobileTab }) {
         <h2 className="sr-only">{t("common.moveList")}</h2>
         <CardContent className="h-full p-3">
           <MovesSection />
+        </CardContent>
+      </Card>
+    )
+  }
+
+  if (activeTab === "openings") {
+    return (
+      <Card className="h-[min(60svh,28rem)] overflow-hidden py-0">
+        <CardContent className="h-full p-3">
+          <OpeningList />
         </CardContent>
       </Card>
     )
@@ -293,6 +304,9 @@ export function MainLayout() {
                     </TabsTrigger>
                     <TabsTrigger value="moves" className="h-full">
                       {t("common.moves")}
+                    </TabsTrigger>
+                    <TabsTrigger value="openings" className="h-full">
+                      {t("toolbar.openings")}
                     </TabsTrigger>
                     <TabsTrigger value="chart" className="h-full">
                       {t("common.chart")}
