@@ -18,9 +18,12 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock("@/hooks/use-game", async () => ({
   useGame: (await import("@/context/game-context")).useGameContext,
 }))
-const engine = { guessRevealed: false }
+const engine = {
+  guessRevealed: false,
+  pvLines: [] as { id: number; pv: string[] }[],
+}
 vi.mock("@/hooks/use-engine", () => ({ useEngine: () => ({ state: engine }) }))
-const ui = { guessMode: false }
+const ui = { guessMode: false, engineEnabled: false }
 vi.mock("@/hooks/use-ui", () => ({ useUI: () => ({ state: ui }) }))
 
 let game: ReturnType<typeof useGameContext>
@@ -75,6 +78,8 @@ const line = () => getCurrentLine(game.state).map(({ san }) => san)
 beforeEach(() => {
   ui.guessMode = false
   engine.guessRevealed = false
+  engine.pvLines = []
+  ui.engineEnabled = false
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -264,5 +269,96 @@ describe("OpeningFrame", () => {
 
     expect(screen.getByText("Koniec znanych linii")).toBeTruthy()
     expect(document.activeElement).toBe(screen.getByTestId("opening-frame"))
+  })
+
+  const think = (...moves: string[]) => {
+    ui.engineEnabled = true
+    engine.pvLines = moves.map((move, index) => ({ id: index + 1, pv: [move] }))
+  }
+
+  it("numbers the best moves of the engine and marks the next move", async () => {
+    think("e2e4", "d2d4", "h2h4")
+    const { rerender } = render(view())
+    await screen.findAllByTestId("opening-tile")
+    load("1. d4 d5")
+    act(() => game.goToMove(0))
+
+    expect(tile("e2e4").getAttribute("data-engine")).toBe("1")
+    expect(tile("e2e4").getAttribute("aria-label")).toBe(
+      "e4, Debiut piona królewskiego, Ruch nr 1 silnika"
+    )
+    expect(tile("d2d4").getAttribute("aria-label")).toBe(
+      "d4, Debiut piona hetmańskiego, Ruch nr 2 silnika, Następny ruch w partii"
+    )
+    // 1. h4 is behind the tile for the other moves.
+    expect(tile("rest").getAttribute("aria-label")).toBe(
+      "Pozostałe ruchy: 9, Ruch nr 3 silnika"
+    )
+    expect(tile("engine").getAttribute("aria-disabled")).toBe("true")
+
+    fireEvent.mouseOver(tile("d2d4"))
+    expect(preview()).toBe(
+      "1. d4A40Debiut piona hetmańskiegoRuch nr 2 silnikaNastępny ruch w partii"
+    )
+
+    // Turning the engine off takes its marks away, and not the played move.
+    ui.engineEnabled = false
+    rerender(view())
+    expect(tile("e2e4").getAttribute("data-engine")).toBeNull()
+    expect(tile("d2d4").getAttribute("data-played")).toBe("true")
+  })
+
+  it("has the best move outside the known lines, and plays it", async () => {
+    render(view())
+    await screen.findAllByTestId("opening-tile")
+    load("1. e4 e5 2. Nf3 Nc6")
+    think("f1b5", "h1g1", "a2a4")
+    act(() => game.goToMove(3))
+    act(() => game.goToMove(4))
+
+    expect(tile("f1b5").getAttribute("data-engine")).toBe("1")
+    expect(tile("engine").textContent).toBe("Rg1")
+    fireEvent.mouseOver(tile("engine"))
+    expect(preview()).toBe("Rg1Poza znanymi liniamiRuch nr 2 silnika")
+    fireEvent.click(tile("engine"), { detail: 1 })
+    expect(line().at(-1)).toBe("Rg1")
+  })
+
+  it("skips the empty place of the engine with the keyboard", async () => {
+    think("e2e4")
+    render(view())
+    await screen.findAllByTestId("opening-tile")
+
+    act(() => tile("e2e4").focus())
+    press("ArrowLeft")
+    expect(document.activeElement).toBe(tile("rest"))
+    fireEvent.click(tile("engine"), { detail: 1 })
+    expect(line()).toEqual([])
+  })
+
+  it("marks the next move of a variation", async () => {
+    render(view())
+    await screen.findAllByTestId("opening-tile")
+    load("1. e4 e5 2. Nf3")
+    act(() => game.goToMove(1))
+    act(() => void game.makeMove("c7", "c5"))
+    act(() => void game.makeMove("b1", "c3"))
+    act(() => game.stepBack())
+
+    expect(tile("b1c3").getAttribute("aria-label")).toMatch(
+      /, Następny ruch w wariancie$/
+    )
+    expect(tile("g1f3").getAttribute("data-played")).toBeNull()
+  })
+
+  it("covers the marks in Practice too", async () => {
+    think("e2e4", "a2a3")
+    ui.guessMode = true
+    render(view())
+    await act(async () => {})
+    expect(moves()).toEqual([])
+    expect(screen.getByTestId("opening-frame").textContent).toBe(
+      "Kontynuacje zakryte do odkrycia"
+    )
   })
 })

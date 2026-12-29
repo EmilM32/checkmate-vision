@@ -16,9 +16,12 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock("@/hooks/use-game", async () => ({
   useGame: (await import("@/context/game-context")).useGameContext,
 }))
-const engine = { guessRevealed: false }
+const engine = {
+  guessRevealed: false,
+  pvLines: [] as { id: number; pv: string[] }[],
+}
 vi.mock("@/hooks/use-engine", () => ({ useEngine: () => ({ state: engine }) }))
-const ui = { guessMode: false }
+const ui = { guessMode: false, engineEnabled: false }
 vi.mock("@/hooks/use-ui", () => ({ useUI: () => ({ state: ui }) }))
 
 let game: ReturnType<typeof useGameContext>
@@ -52,6 +55,8 @@ const row = (name: RegExp) => screen.getByRole("button", { name })
 beforeEach(() => {
   ui.guessMode = false
   engine.guessRevealed = false
+  engine.pvLines = []
+  ui.engineEnabled = false
 })
 afterEach(cleanup)
 
@@ -123,5 +128,18 @@ describe("OpeningList", () => {
     engine.guessRevealed = true
     rerender(view())
     expect(screen.getAllByRole("listitem")).toHaveLength(20)
+  })
+
+  it("has the marks of the engine and of the game", async () => {
+    ui.engineEnabled = true
+    engine.pvLines = [{ id: 1, pv: ["e2e4"] }]
+    render(view())
+    await screen.findAllByRole("listitem")
+    load("1. d4 d5")
+    act(() => game.goToMove(0))
+
+    expect(row(/^1\. e4 .*Ruch nr 1 silnika/)).toBeTruthy()
+    expect(row(/^1\. d4 .*Następny ruch w partii/)).toBeTruthy()
+    expect(screen.getAllByTestId("opening-engine-rank")).toHaveLength(1)
   })
 })
