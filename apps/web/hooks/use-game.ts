@@ -6,6 +6,7 @@ export function useGame() {
   const {
     state,
     makeMove,
+    playLine,
     canRestoreVariation,
     restoreReplacedVariation,
     annotateMove,
@@ -26,6 +27,7 @@ export function useGame() {
   return {
     state,
     makeMove,
+    playLine,
     canRestoreVariation,
     restoreReplacedVariation,
     annotateMove,

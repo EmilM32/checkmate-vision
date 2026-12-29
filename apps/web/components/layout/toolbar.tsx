@@ -31,12 +31,14 @@ import {
   Layers,
   MoveRight,
   RotateCcw,
+  Search,
 } from "lucide-react"
 import { Dialog, DropdownMenu } from "radix-ui"
 
 import { HeatmapLegend } from "@/components/board/heatmap-legend"
 import { About } from "@/components/layout/about"
 import { AnalysisLegend } from "@/components/layout/analysis-legend"
+import { OpeningSearch } from "@/components/layout/opening-search"
 import { useI18n } from "@/hooks/use-i18n"
 import { usePracticeMode } from "@/hooks/use-practice-mode"
 import { useUI } from "@/hooks/use-ui"
@@ -114,16 +116,17 @@ export function Toolbar({
   const { state: uiState, dispatch } = useUI()
   const { practice, setPractice } = usePracticeMode()
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const focusMoveInput = useRef(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
-  const confirmTimer = useRef(0)
+  const dialogTimer = useRef(0)
   const heatmapLabelId = useId()
   const languageLabelId = useId()
 
   useEffect(
     () => () => {
-      window.clearTimeout(confirmTimer.current)
+      window.clearTimeout(dialogTimer.current)
     },
     []
   )
@@ -141,10 +144,14 @@ export function Toolbar({
     (key === "openings" && uiState.showOpenings) ||
     (key === "flip" && uiState.boardFlipped)
 
+  // The menu has to close first.
+  function openDialog(setOpen: (open: boolean) => void) {
+    window.clearTimeout(dialogTimer.current)
+    dialogTimer.current = window.setTimeout(() => setOpen(true), 0)
+  }
+
   function selectNewAnalysis() {
-    if (!confirmNewAnalysis) return
-    window.clearTimeout(confirmTimer.current)
-    confirmTimer.current = window.setTimeout(() => setConfirmOpen(true), 0)
+    if (confirmNewAnalysis) openDialog(setConfirmOpen)
   }
 
   return (
@@ -335,6 +342,13 @@ export function Toolbar({
                 <DropdownMenu.Separator className={menuSeparator} />
               </>
             ) : null}
+            <DropdownMenu.Item
+              className={menuItem}
+              onSelect={() => openDialog(setSearchOpen)}
+            >
+              <Search className="size-[18px]" />
+              {t("toolbar.findOpening")}
+            </DropdownMenu.Item>
             <DropdownMenu.Item className={menuItem} onSelect={onExport}>
               <Download className="size-[18px]" />
               {t("toolbar.export")}
@@ -419,6 +433,25 @@ export function Toolbar({
                 {t("newAnalysisDialog.confirm")}
               </Button>
             </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      <Dialog.Root open={searchOpen} onOpenChange={setSearchOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay
+            className={`fixed inset-0 z-50 bg-black/50 ${fade}`}
+          />
+          {/* Near the top and low enough to leave room for a phone keyboard. */}
+          <Dialog.Content
+            aria-describedby={undefined}
+            className={`fixed top-3 left-1/2 z-50 flex max-h-[min(34rem,75svh)] w-[min(32rem,calc(100%-1.5rem))] -translate-x-1/2 flex-col rounded-2xl bg-background text-foreground shadow-lg ring-1 ring-foreground/10 outline-hidden md:top-[12svh] pointer-coarse:max-h-[55svh] ${fade}`}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault()
+              moreRef.current?.focus()
+            }}
+          >
+            <OpeningSearch onClose={() => setSearchOpen(false)} />
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

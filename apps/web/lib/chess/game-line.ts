@@ -27,6 +27,11 @@ export function isEmptyBoard(
   return state.history.length === 0 && state.initialFen === DEFAULT_POSITION
 }
 
+/** The game does not begin at the standard starting position. */
+export function startsFromSetup(state: Pick<GameState, "initialFen">): boolean {
+  return state.initialFen !== DEFAULT_POSITION
+}
+
 /** The moves leading to the shown position, main line or variation. */
 export function getCurrentLine(
   state: Pick<
@@ -226,6 +231,22 @@ export function playMove(
   } catch {
     return null
   }
+}
+
+/**
+ * Plays a line in UCI from the starting position. A game stays: the line goes
+ * along it and leaves it as a variation. Only a position set up from FEN, which
+ * the line cannot reach, is replaced.
+ */
+export function playLine(state: GameState, moves: string[]): GameState | null {
+  let next: GameState | null = startsFromSetup(state)
+    ? positionFromFen(DEFAULT_POSITION)
+    : navigateToPly(state, 0)
+  for (const uci of moves) {
+    if (!next) return null
+    next = playMove(next, uci.slice(0, 2), uci.slice(2, 4), uci[4])
+  }
+  return next
 }
 
 export function branchVariation(

@@ -1,4 +1,5 @@
 import { positionKey } from "@/lib/chess/position-key.mjs"
+import { runAtOnce, runInSlices } from "@/lib/slices"
 
 /** The shape of `openings-data.json`, made by `scripts/build-openings.mjs`. */
 export type OpeningsData = {
@@ -50,9 +51,18 @@ export type OpeningPosition = {
   moves: OpeningMove[]
 }
 
+export type NamedOpening = Opening & {
+  /** The usual order of moves that leads to it. */
+  moves: { san: string; uci: string }[]
+  /** Counted games that went on from it. */
+  games: number
+}
+
 export type OpeningBook = {
   /** The position, reached by any order of moves, or null outside the book. */
   find: (fen: string) => OpeningPosition | null
+  /** Lists every name once, the most played first, with stops on the way. */
+  listNamed: () => Generator<void, NamedOpening[]>
 }
 
 /** With fewer games a percentage says little. */
@@ -76,6 +86,67 @@ function parseResults(text: string, index: number): number[] {
     throw damaged(index)
   }
   return results
+}
+
+type Edge = { from: number; san: string; uci: string; target: number }
+
+/**
+ * Each name with the shortest way to it. Of the ways of one length it takes the
+ * one whose last move was played the most, and so on back to the start.
+ */
+function* listNames(
+  names: (Opening | null)[],
+  edges: (Edge & { games: number })[][],
+  totals: number[]
+): Generator<void, NamedOpening[]> {
+  const ways = new Map<
+    number,
+    { depth: number; last: Edge | null; games: number }
+  >([[0, { depth: 0, last: null, games: 0 }]])
+  // A Map also visits what is added to it during the loop, so this goes from
+  // the start outwards.
+  for (const [index, { depth }] of ways) {
+    if (index % 100 === 0) yield
+    for (const edge of edges[index]!) {
+      const known = ways.get(edge.target)
+      if (!known) {
+        ways.set(edge.target, {
+          depth: depth + 1,
+          last: edge,
+          games: edge.games,
+        })
+      } else if (known.depth === depth + 1 && edge.games > known.games) {
+        known.last = edge
+        known.games = edge.games
+      }
+    }
+  }
+
+  const byName = new Map<string, number>()
+  for (const [index] of ways) {
+    const opening = names[index]
+    // The first one is the closest to the start.
+    const id = opening && `${opening.eco} ${opening.name}`
+    if (id && !byName.has(id)) byName.set(id, index)
+  }
+  yield
+  const named: NamedOpening[] = []
+  for (const index of byName.values()) {
+    const moves: NamedOpening["moves"] = []
+    for (let last = ways.get(index)!.last; last;) {
+      moves.push({ san: last.san, uci: last.uci })
+      last = ways.get(last.from)!.last
+    }
+    named.push({
+      ...names[index]!,
+      moves: moves.reverse(),
+      games: totals[index]!,
+    })
+    if (named.length % 100 === 0) yield
+  }
+  return named.sort(
+    (a, b) => b.games - a.games || a.moves.length - b.moves.length
+  )
 }
 
 /**
@@ -102,6 +173,7 @@ function* buildBook(
 
   const names = openings.map(parseOpening)
   const book = new Map<string, OpeningPosition>()
+  const edges: (Edge & { games: number })[][] = []
   const keyParts: string[][] = []
   keyParts[0] = keys[0]!.split("/")
 
@@ -120,6 +192,7 @@ function* buildBook(
     if (results.length !== list.length || !Number.isInteger(total)) {
       throw damaged(index)
     }
+    edges[index] = []
     list.forEach((move, i) => {
       const [uci, san, offset] = move.split(" ")
       const target = index + Number(offset)
@@ -132,6 +205,7 @@ function* buildBook(
         number,
       ]
       const count = white + draws + black
+      edges[index]!.push({ from: index, san, uci, target, games: count })
       position.moves.push({
         san,
         uci,
@@ -157,7 +231,10 @@ function* buildBook(
     book.set(key, position)
   }
 
-  return { find: (fen) => book.get(positionKey(fen)) ?? null }
+  return {
+    find: (fen) => book.get(positionKey(fen)) ?? null,
+    listNamed: () => listNames(names, edges, totals),
+  }
 }
 
 /** Builds the book in one go. */
@@ -165,27 +242,13 @@ export function createOpeningBook(
   data: OpeningsData,
   games: OpeningsGames
 ): OpeningBook {
-  const steps = buildBook(data, games)
-  for (;;) {
-    const step = steps.next()
-    if (step.done) return step.value
-  }
+  return runAtOnce(buildBook(data, games))
 }
 
-const SLICE_MS = 10
-
 /** Builds the book in short slices, so that the page can respond meanwhile. */
-export async function loadOpeningBook(
+export function loadOpeningBook(
   data: OpeningsData,
   games: OpeningsGames
 ): Promise<OpeningBook> {
-  const steps = buildBook(data, games)
-  for (;;) {
-    const end = performance.now() + SLICE_MS
-    do {
-      const step = steps.next()
-      if (step.done) return step.value
-    } while (performance.now() < end)
-    await new Promise((resolve) => setTimeout(resolve))
-  }
+  return runInSlices(buildBook(data, games))
 }

@@ -29,7 +29,8 @@
     "more": "Więcej opcji",
     "practiceMode": "Tryb ćwiczenia",
     "moveInput": "Pole „Wpisz ruch”",
-    "newAnalysis": "Nowa analiza"
+    "newAnalysis": "Nowa analiza",
+    "findOpening": "Znajdź otwarcie"
   },
   "copy": {
     "fen": "Kopiuj FEN",
@@ -299,6 +300,20 @@
     "share": "{{share}} partii",
     "fewGames": "Partie w próbie: {{count}}",
     "results": "Wygrane białych {{white}}%, remisy {{draws}}%, wygrane czarnych {{black}}%"
+  },
+  "openingSearch": {
+    "label": "Nazwa otwarcia lub kod ECO",
+    "placeholder": "np. Caro-Kann, hiszpańska, B12",
+    "hint": "Szukaj po nazwie polskiej, angielskiej albo po kodzie ECO.",
+    "loading": "Wczytywanie otwarć…",
+    "none": "Brak takiego otwarcia",
+    "count": "Wyniki: {{count}}",
+    "mostPlayed": "Wyniki: {{count}}, poniżej {{shown}} najczęściej granych",
+    "results": "Znalezione otwarcia",
+    "replaceTitle": "Zastąpić ustawioną pozycję?",
+    "replaceBody": "Otwarcie zaczyna się od pozycji początkowej. Pozycja ustawiona z FEN i zagrane z niej ruchy znikną.",
+    "back": "Wróć do wyników",
+    "replace": "Pokaż otwarcie"
   },
   "about": {
     "title": "O aplikacji i licencje",

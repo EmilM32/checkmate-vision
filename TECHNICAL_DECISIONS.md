@@ -96,3 +96,9 @@
 - Shape: the length of a tile is proportional to the games, with a smallest length so that a rare move can still be read and clicked.
 - On an update: change `MONTH`, run `pnpm --filter web openings:games` and commit the file. It has to match `openings-data.json`: the app refuses two files that do not belong together.
 - Traceability: EMI-446, decided 2026-12-29.
+
+20. An opening from the search becomes a variation of the loaded game
+- Why: a search result must not cost the player a game. Loading the opening as a new game would need a question every time, and the player would lose the comparison with their own moves.
+- How: the opening is played from the starting position along the game and leaves it as a variation where the moves differ. On an empty board it is the game itself. A position set up from FEN cannot hold it, so it is replaced, after a question in the same dialog. A variation that the opening replaces can be brought back with "Undo", as after a move on the openings frame.
+- Order of moves: the data is a graph of positions without the listed order of moves. The search shows the shortest way to the position, and of those the one played the most.
+- Traceability: EMI-447, decided 2026-12-29.
