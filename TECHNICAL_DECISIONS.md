@@ -80,3 +80,10 @@
 - Previews open only after signing in to Vercel, which is the default protection.
 - On a Node.js upgrade: change `.nvmrc`, CI and the Vercel project together.
 - Traceability: EMI-368 and EMI-361, decided 2026-12-23.
+
+18. Openings come from the Lichess set, as a file built into the repository
+- Why: names and known moves have to work without a server and without asking another site. `lichess-org/chess-openings` has 3865 named lines and is CC0, so it fits the GPL 3.0. `scripts/build-openings.mjs` builds the data from a pinned commit, and the same commit always gives the same file. The file is committed, so an install and a deployment do not depend on the network.
+- How: the key is the FEN without move counters, so another order of moves finds the same position (7983 in all). Known moves include those that reach a known position in an order that no listed line uses. The count next to a move is the number of named lines after it, not how often it is played, because the set has no games in it.
+- Size: the file is 90 KB gzipped, so it is downloaded on first use, like the chart. Each position stores only what differs from one that leads to it, which took the file from about 103 KB to 90 KB. Data that does not fit together is refused as a whole and counts as a failed download.
+- On an update: change `COMMIT` in the script, run `pnpm --filter web openings:build` and commit the new file.
+- Traceability: EMI-445, decided 2026-12-29.

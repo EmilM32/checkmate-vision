@@ -284,6 +284,9 @@
     "engine": "The chess engine, also under the GNU GPL 3.0. Built for the browser by the Stockfish.js project.",
     "engineLicense": "Stockfish license",
     "engineSource": "Source code of this version",
+    "openings": "Names and lines of openings from the Lichess project, given to the public domain (CC0).",
+    "openingsLicense": "CC0 license",
+    "openingsSource": "Openings data",
     "newTab": "(opens in a new tab)"
   },
   "theme": {

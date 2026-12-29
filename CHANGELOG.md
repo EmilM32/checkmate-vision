@@ -8,6 +8,8 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ### Added
 
+- Data on known openings from the Lichess set: 3865 named lines, found by position. Nothing on
+  the board uses it yet. "Help" names the source and its license.
 - `/?sample=1` opens the app on the sample game, through the same code as the
   start card button. A saved game or custom position wins over the link and is
   never replaced; a saved empty board does not count as a game.

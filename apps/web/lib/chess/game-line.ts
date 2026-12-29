@@ -7,6 +7,7 @@ import {
   type ParsedGame,
   validateFen,
 } from "@/lib/chess/fen-pgn"
+import { positionKey } from "@/lib/chess/position-key.mjs"
 
 // The fields that describe which line is on the board. `fen` and `turn` are
 // derived from them.
@@ -78,12 +79,6 @@ export function deriveState(line: GameLine): GameState {
   }
 }
 
-// What makes two positions the same for the repetition rule: the pieces, the
-// side to move, castling rights and the en passant square.
-function repetitionKey(fen: string): string {
-  return fen.split(" ", 4).join(" ")
-}
-
 /**
  * The line ends on the shown position, which stands there for the third time.
  * Compares the stored FENs, so a step does not replay the game. Mid-game a
@@ -100,9 +95,9 @@ export function isDrawnByRepetition(state: GameState): boolean {
   if (moves.length < lineLength) return false
   if (!inVariation && meta.result && meta.result !== "1/2-1/2") return false
 
-  const shown = repetitionKey(state.fen)
+  const shown = positionKey(state.fen)
   const line = [state.initialFen, ...moves.map((move) => move.fen)]
-  return line.filter((fen) => repetitionKey(fen) === shown).length >= 3
+  return line.filter((fen) => positionKey(fen) === shown).length >= 3
 }
 
 export function navigateToPly(state: GameState, index: number): GameState {

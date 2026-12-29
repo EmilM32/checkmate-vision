@@ -284,6 +284,9 @@
     "engine": "Silnik szachowy, także na licencji GNU GPL 3.0. Wersję dla przeglądarki przygotował projekt Stockfish.js.",
     "engineLicense": "Licencja Stockfisha",
     "engineSource": "Kod źródłowy tej wersji",
+    "openings": "Nazwy i linie otwarć z projektu Lichess, przekazane do domeny publicznej (CC0).",
+    "openingsLicense": "Licencja CC0",
+    "openingsSource": "Zbiór otwarć",
     "newTab": "(otwiera się w nowej karcie)"
   },
   "theme": {

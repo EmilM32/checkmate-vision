@@ -197,6 +197,18 @@ pnpm --filter web typecheck
 The web package includes a `postinstall` script that copies Stockfish WASM assets and the
 engine's license into `apps/web/public/stockfish`, so the engine can be loaded at runtime in the browser.
 
+### Openings Data
+
+`apps/web/lib/chess/openings-data.json` holds the named openings and the moves between their
+positions. It is built from a pinned version of
+[lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) and kept in the
+repository, so an install does not download it. To move to a newer version, change `COMMIT`
+in `apps/web/scripts/build-openings.mjs` and run:
+
+```bash
+pnpm --filter web openings:build
+```
+
 ## Testing and Release Quality Gate
 
 Run the full release gate from repository root:
@@ -253,3 +265,7 @@ the [Stockfish](https://github.com/official-stockfish/Stockfish) engine for the 
 also under the GPL 3.0. Its license is served next to the engine files, and "Help" in the
 app links to it and to the
 [source code of that version](https://github.com/nmrugg/stockfish.js/tree/v19.0.1).
+
+Opening names and lines come from
+[lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), released under
+the [CC0 Public Domain Dedication](https://creativecommons.org/publicdomain/zero/1.0/).
