@@ -20,6 +20,7 @@ import {
   TooltipTrigger,
 } from "@workspace/ui/components/tooltip"
 import {
+  BookOpen,
   ChartLine,
   Check,
   CircleHelp,
@@ -45,19 +46,21 @@ type ToolbarProps = {
   onExport: () => void
   onNewAnalysis: () => void
   confirmNewAnalysis?: boolean
-  /** Below lg: the mode, the heatmap labels and the move field are in the
-      menu, not on the page. */
-  compact?: {
-    moveInputOpen: boolean
-    onMoveInputOpenChange: (open: boolean) => void
-    moveInputRef: RefObject<HTMLInputElement | null>
+  /** The "Type a move" field, opened from the menu. */
+  moveInput: {
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    ref: RefObject<HTMLInputElement | null>
   }
+  /** Below lg: the mode and the heatmap labels are in the menu too. */
+  compact?: boolean
 }
 
 const TOOLBAR_ITEMS = [
   { key: "heatmap", icon: Layers },
   { key: "arrows", icon: MoveRight },
   { key: "chart", icon: ChartLine },
+  { key: "openings", icon: BookOpen },
   { key: "flip", icon: FlipVertical },
 ] as const
 
@@ -104,7 +107,8 @@ export function Toolbar({
   onExport,
   onNewAnalysis,
   confirmNewAnalysis = false,
-  compact,
+  moveInput,
+  compact = false,
 }: ToolbarProps) {
   const { locale, setLocale, isSwitchingLocale, t } = useI18n()
   const { state: uiState, dispatch } = useUI()
@@ -134,6 +138,7 @@ export function Toolbar({
     (key === "heatmap" && uiState.showHeatmap) ||
     (key === "arrows" && uiState.showArrows) ||
     (key === "chart" && uiState.showEvalChart) ||
+    (key === "openings" && uiState.showOpenings) ||
     (key === "flip" && uiState.boardFlipped)
 
   function selectNewAnalysis() {
@@ -159,8 +164,11 @@ export function Toolbar({
                   ? "pointer-coarse:hover:!bg-secondary"
                   : "pointer-coarse:hover:!bg-transparent"
               } ${
-                // Below lg the chart has its own tab under the board.
-                key === "chart" ? "hidden lg:inline-flex" : ""
+                // Below lg the chart has its own tab under the board, and the
+                // frame would make the board too small.
+                key === "chart" || key === "openings"
+                  ? "hidden lg:inline-flex"
+                  : ""
               }`}
               aria-label={label}
               aria-pressed={active}
@@ -177,6 +185,11 @@ export function Toolbar({
 
                 if (key === "chart") {
                   dispatch({ type: "UI_TOGGLE_EVAL_CHART" })
+                  return
+                }
+
+                if (key === "openings") {
+                  dispatch({ type: "UI_TOGGLE_OPENINGS" })
                   return
                 }
 
@@ -269,65 +282,57 @@ export function Toolbar({
               if (!focusMoveInput.current) return
               focusMoveInput.current = false
               event.preventDefault()
-              compact?.moveInputRef.current?.focus()
+              moveInput.ref.current?.focus()
             }}
           >
             {compact ? (
+              <DropdownMenu.CheckboxItem
+                checked={practice}
+                onCheckedChange={setPractice}
+                className={menuItem}
+              >
+                <MenuCheck />
+                {t("toolbar.practiceMode")}
+              </DropdownMenu.CheckboxItem>
+            ) : null}
+            <DropdownMenu.CheckboxItem
+              checked={moveInput.open}
+              onCheckedChange={(open) => {
+                focusMoveInput.current = open
+                moveInput.onOpenChange(open)
+              }}
+              className={menuItem}
+            >
+              <MenuCheck />
+              {t("toolbar.moveInput")}
+            </DropdownMenu.CheckboxItem>
+            <DropdownMenu.Separator className={menuSeparator} />
+            {compact && uiState.showHeatmap ? (
               <>
-                <DropdownMenu.CheckboxItem
-                  checked={practice}
-                  onCheckedChange={setPractice}
-                  className={menuItem}
+                <DropdownMenu.RadioGroup
+                  value={uiState.heatmapMode}
+                  onValueChange={(mode) =>
+                    dispatch({
+                      type: "UI_SET_HEATMAP_MODE",
+                      payload: mode as typeof uiState.heatmapMode,
+                    })
+                  }
+                  aria-labelledby={heatmapLabelId}
                 >
-                  <MenuCheck />
-                  {t("toolbar.practiceMode")}
-                </DropdownMenu.CheckboxItem>
-                <DropdownMenu.CheckboxItem
-                  checked={compact.moveInputOpen}
-                  onCheckedChange={(open) => {
-                    focusMoveInput.current = open
-                    compact.onMoveInputOpenChange(open)
-                  }}
-                  className={menuItem}
-                >
-                  <MenuCheck />
-                  {t("toolbar.moveInput")}
-                </DropdownMenu.CheckboxItem>
+                  <DropdownMenu.Label id={heatmapLabelId} className={menuLabel}>
+                    <Layers className="size-[18px]" />
+                    {t("toolbar.heatmap")}
+                  </DropdownMenu.Label>
+                  <DropdownMenu.RadioItem value="net" className={menuItem}>
+                    <MenuCheck />
+                    {t("heatmap.modeNetMenu")}
+                  </DropdownMenu.RadioItem>
+                  <DropdownMenu.RadioItem value="split" className={menuItem}>
+                    <MenuCheck />
+                    {t("heatmap.modeSplitMenu")}
+                  </DropdownMenu.RadioItem>
+                </DropdownMenu.RadioGroup>
                 <DropdownMenu.Separator className={menuSeparator} />
-                {uiState.showHeatmap ? (
-                  <>
-                    <DropdownMenu.RadioGroup
-                      value={uiState.heatmapMode}
-                      onValueChange={(mode) =>
-                        dispatch({
-                          type: "UI_SET_HEATMAP_MODE",
-                          payload: mode as typeof uiState.heatmapMode,
-                        })
-                      }
-                      aria-labelledby={heatmapLabelId}
-                    >
-                      <DropdownMenu.Label
-                        id={heatmapLabelId}
-                        className={menuLabel}
-                      >
-                        <Layers className="size-[18px]" />
-                        {t("toolbar.heatmap")}
-                      </DropdownMenu.Label>
-                      <DropdownMenu.RadioItem value="net" className={menuItem}>
-                        <MenuCheck />
-                        {t("heatmap.modeNetMenu")}
-                      </DropdownMenu.RadioItem>
-                      <DropdownMenu.RadioItem
-                        value="split"
-                        className={menuItem}
-                      >
-                        <MenuCheck />
-                        {t("heatmap.modeSplitMenu")}
-                      </DropdownMenu.RadioItem>
-                    </DropdownMenu.RadioGroup>
-                    <DropdownMenu.Separator className={menuSeparator} />
-                  </>
-                ) : null}
               </>
             ) : null}
             <DropdownMenu.Item className={menuItem} onSelect={onExport}>

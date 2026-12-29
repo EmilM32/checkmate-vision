@@ -19,6 +19,8 @@ export type UIState = {
   guessMode: boolean
   boardFlipped: boolean
   showEvalChart: boolean
+  /** The frame with known moves around the board, from lg up. */
+  showOpenings: boolean
   engineEnabled: boolean
 }
 
@@ -31,6 +33,7 @@ export const initialUIState: UIState = {
   guessMode: false,
   boardFlipped: false,
   showEvalChart: false,
+  showOpenings: false,
   engineEnabled: false,
 }
 
@@ -44,6 +47,7 @@ export type UIAction =
   | { type: "UI_TOGGLE_GUESS_MODE" }
   | { type: "UI_TOGGLE_BOARD_FLIPPED" }
   | { type: "UI_TOGGLE_EVAL_CHART" }
+  | { type: "UI_TOGGLE_OPENINGS" }
   | { type: "UI_TOGGLE_ENGINE" }
   | { type: "UI_RESTORE_STATE"; payload: UIState }
   | { type: "UI_RESET" }
@@ -97,6 +101,11 @@ function uiReducer(state: UIState, action: UIAction): UIState {
       return {
         ...state,
         showEvalChart: !state.showEvalChart,
+      }
+    case "UI_TOGGLE_OPENINGS":
+      return {
+        ...state,
+        showOpenings: !state.showOpenings,
       }
     case "UI_TOGGLE_ENGINE":
       return {

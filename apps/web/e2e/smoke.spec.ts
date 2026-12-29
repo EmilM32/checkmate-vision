@@ -90,7 +90,7 @@ async function dragPiece(
     .toBe(true)
 }
 
-/** Below 1024 px the move field is opened from the menu. By keyboard only. */
+/** The move field is opened from the menu. By keyboard only. */
 async function openMoveField(page: Page) {
   await page
     .getByRole("button", { name: "Więcej opcji" })
@@ -98,7 +98,11 @@ async function openMoveField(page: Page) {
     .focus()
   await page.keyboard.press("Enter")
   const item = page.getByRole("menuitemcheckbox", { name: /Wpisz ruch/ })
-  await page.keyboard.press("ArrowDown")
+  await expect(item).toBeVisible()
+  // On a phone the practice mode is above it.
+  if ((page.viewportSize()?.width ?? 0) < 1024) {
+    await page.keyboard.press("ArrowDown")
+  }
   await expect(item).toBeFocused()
   await page.keyboard.press("Enter")
   await expect(page.getByRole("textbox", { name: "Wpisz ruch" })).toBeFocused()
@@ -215,6 +219,7 @@ test.describe("AI-10 smoke", () => {
     await expect(field).not.toHaveAttribute("aria-invalid")
 
     // Castling without a rook used to be a legal move here.
+    await openMoveField(page)
     const move = page.getByLabel("Wpisz ruch").filter({ visible: true })
     await move.fill("O-O")
     await move.press("Enter")
@@ -1192,7 +1197,7 @@ test.describe("touch targets", () => {
         expect(await smallTargets(page)).toEqual([])
 
         // A side line: its short moves are the narrowest buttons.
-        if (viewport.width < 1024) await openMoveField(page)
+        await openMoveField(page)
         const field = page.getByLabel("Wpisz ruch").filter({ visible: true })
         for (let step = 0; step < 4; step++) {
           await visible("Poprzedni ruch").click()
@@ -1286,21 +1291,6 @@ test.describe("threefold repetition", () => {
 })
 
 test.describe("typed moves", () => {
-  // Only the keyboard: Tab to the field, then a move and Enter.
-  async function focusMoveField(page: Page) {
-    const field = page.locator("input:focus")
-    for (let stop = 0; stop < 20; stop++) {
-      await page.keyboard.press("Tab")
-      if (
-        (await field.count()) === 1 &&
-        (await page.getByLabel("Wpisz ruch").and(field).count()) === 1
-      ) {
-        return page.getByLabel("Wpisz ruch").and(field)
-      }
-    }
-    throw new Error("Tab does not reach the move field")
-  }
-
   for (const [width, height] of [
     [1440, 900],
     [390, 844],
@@ -1311,12 +1301,8 @@ test.describe("typed moves", () => {
       await page.setViewportSize({ width, height })
       await page.goto("/")
       await expect(page.locator("[data-piece]")).toHaveCount(32)
-      // A phone opens the field from the menu, and it takes the focus.
-      if (width < 1024) await openMoveField(page)
-      const field =
-        width < 1024
-          ? page.getByRole("textbox", { name: "Wpisz ruch" })
-          : await focusMoveField(page)
+      await openMoveField(page)
+      const field = page.getByRole("textbox", { name: "Wpisz ruch" })
       await expect(field).toBeFocused()
       expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(44)
 
@@ -1340,7 +1326,8 @@ test.describe("typed moves", () => {
   test("promotes from the keyboard", async ({ page }) => {
     await page.goto("/")
     await expect(page.locator("[data-piece]")).toHaveCount(32)
-    const field = await focusMoveField(page)
+    await openMoveField(page)
+    const field = page.getByRole("textbox", { name: "Wpisz ruch" })
     const moves = "h4 g5 hxg5 h6 gxh6 a6 h7 a5".split(" ")
     for (const move of moves) {
       await page.keyboard.type(move)
@@ -1372,6 +1359,7 @@ test.describe("typed moves", () => {
     await expect(board).toHaveAttribute("data-fen", /2n5.* w /)
     const fen = await board.getAttribute("data-fen")
 
+    await openMoveField(page)
     const field = page.getByLabel("Wpisz ruch").filter({ visible: true })
     await field.fill("Hh8")
     await field.press("Enter")

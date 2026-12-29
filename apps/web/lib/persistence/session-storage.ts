@@ -353,6 +353,10 @@ function sanitizeUIState(value: unknown): UIState {
       value.showEvalChart,
       initialUIState.showEvalChart
     ),
+    showOpenings: sanitizeBoolean(
+      value.showOpenings,
+      initialUIState.showOpenings
+    ),
     engineEnabled: sanitizeBoolean(
       value.engineEnabled,
       initialUIState.engineEnabled

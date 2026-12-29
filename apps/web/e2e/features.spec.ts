@@ -375,6 +375,33 @@ test.describe("the phone menu", () => {
   })
 })
 
+test("the move field opens from the menu and moves nothing", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/")
+  const field = page.getByRole("textbox", { name: "Wpisz ruch" })
+  const item = page.getByRole("menuitemcheckbox", { name: /Wpisz ruch/ })
+  await expect(board(page).locator("[data-piece]")).toHaveCount(32)
+  await expect(field).toHaveCount(0)
+  const places = async () => [
+    await board(page).boundingBox(),
+    await button(page, "Pierwszy ruch").boundingBox(),
+    await button(page, "Obróć").boundingBox(),
+  ]
+  const before = await places()
+
+  await button(page, "Więcej opcji").click()
+  await item.click()
+  await expect(field).toBeFocused()
+  expect(await places()).toEqual(before)
+
+  await button(page, "Więcej opcji").click()
+  await item.click()
+  await expect(field).toHaveCount(0)
+  expect(await places()).toEqual(before)
+})
+
 test("below 1024 px the chart is only in its tab", async ({ page }) => {
   const charts = page.locator(".recharts-surface").filter({ visible: true })
   await page.setViewportSize({ width: 1024, height: 844 })

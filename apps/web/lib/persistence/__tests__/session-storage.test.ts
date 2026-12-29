@@ -236,6 +236,7 @@ describe("corrupt persisted ui", () => {
         guessMode: 0,
         boardFlipped: "false",
         showEvalChart: [],
+        showOpenings: 1,
         engineEnabled: true,
       })
     )
