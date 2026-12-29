@@ -1,7 +1,6 @@
 "use client"
 
 import {
-  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -16,74 +15,23 @@ import {
 } from "react"
 import { Button } from "@workspace/ui/components/button"
 
+import { OpeningTile } from "@/components/board/opening-tile"
 import { LoadError } from "@/components/layout/load-error"
 import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
-import { useKnownMoves, type KnownMove } from "@/hooks/use-known-moves"
+import {
+  useKnownMoves,
+  type KnownMove,
+  type MoveMark,
+} from "@/hooks/use-known-moves"
 import {
   FRAME_WIDTH,
-  LABEL_SIZE,
   layoutFrame,
   type FrameTile,
 } from "@/lib/chess/opening-frame"
+import { PV_LINE_COLORS } from "@/lib/chess/pv-line-colors"
 
-const isRest = (key: string) => key === "rest"
-
-// Memoized: the engine renders the frame many times for one position.
-const Tiles = memo(function Tiles({
-  tiles,
-  infos,
-  restLabel,
-  tabStop,
-}: {
-  tiles: FrameTile[]
-  infos: Map<string, KnownMove>
-  restLabel: string
-  tabStop: string | undefined
-}) {
-  return tiles.map(({ key, label, rest, points, text }) => {
-    const name = infos.get(key)?.name
-    return (
-      <g
-        key={key}
-        role="button"
-        tabIndex={key === tabStop ? 0 : -1}
-        aria-label={
-          rest
-            ? restLabel
-            : [label, name?.family, name?.variation].filter(Boolean).join(", ")
-        }
-        lang={name && !name.translated ? "en" : undefined}
-        data-testid="opening-tile"
-        data-move={key}
-        className="group pointer-events-auto cursor-pointer outline-none hover:[--frame-tile:color-mix(in_srgb,var(--foreground)_22%,var(--background))]"
-      >
-        <path
-          d={`M${points.map((point) => point.map((n) => n.toFixed(1)).join(" ")).join("L")}Z`}
-          strokeWidth={2}
-          strokeLinejoin="round"
-          className={`group-focus-visible:stroke-foreground group-focus-visible:[stroke-dasharray:none] ${
-            rest
-              ? "fill-background stroke-muted-foreground group-hover:fill-muted"
-              : "fill-(--frame-tile) stroke-(--frame-tile)"
-          }`}
-          strokeDasharray={rest ? "4 3" : undefined}
-        />
-        {text ? (
-          <text
-            transform={`translate(${text.x.toFixed(1)} ${text.y.toFixed(1)}) rotate(${text.rotate})`}
-            textAnchor="middle"
-            dominantBaseline="central"
-            fontSize={LABEL_SIZE}
-            className="fill-foreground font-mono font-medium select-none"
-          >
-            {label}
-          </text>
-        ) : null}
-      </g>
-    )
-  })
-})
+const NO_MARK: MoveMark = { engine: null, played: false }
 
 // Next to the middle of the tile, over the board. The shift grows along the
 // side, so the box never goes past an end of the frame.
@@ -109,13 +57,19 @@ function previewStyle(
 /** The move and its opening. Tiles have the same in their labels. */
 function Preview({
   tile,
+  title,
   info,
-  restLabel,
+  text,
+  mark,
+  notes,
   size,
 }: {
   tile: FrameTile
+  title: string
   info: KnownMove | undefined
-  restLabel: string
+  text: string
+  mark: MoveMark
+  notes: string[]
   size: { width: number; height: number }
 }) {
   return (
@@ -125,28 +79,39 @@ function Preview({
       style={previewStyle(tile.middle, size)}
       className="absolute z-30 w-max max-w-60 rounded-lg bg-popover px-3 py-2 text-sm leading-5 text-popover-foreground shadow-md ring-1 ring-foreground/10"
     >
-      {info ? (
-        <>
-          <p className="flex items-center gap-2 font-mono font-semibold">
-            {info.label}
-            {info.eco ? (
-              <span className="rounded bg-muted px-1.5 text-xs leading-5 font-normal text-foreground">
-                {info.eco}
-              </span>
-            ) : null}
-          </p>
-          {info.name ? (
-            <>
-              <p>{info.name.family}</p>
-              <p className="text-xs leading-4 text-muted-foreground">
-                {info.name.variation}
-              </p>
-            </>
+      {title ? (
+        <p className="flex items-center gap-2 font-mono font-semibold">
+          {title}
+          {info?.eco ? (
+            <span className="rounded bg-muted px-1.5 text-xs leading-5 font-normal text-foreground">
+              {info.eco}
+            </span>
           ) : null}
+        </p>
+      ) : null}
+      {text ? <p>{text}</p> : null}
+      {info?.name ? (
+        <>
+          <p>{info.name.family}</p>
+          <p className="text-xs leading-4 text-muted-foreground">
+            {info.name.variation}
+          </p>
         </>
-      ) : (
-        restLabel
-      )}
+      ) : null}
+      {notes.map((note, index) => (
+        <p
+          key={note}
+          className="mt-1 flex items-center gap-1.5 text-xs leading-4"
+        >
+          {mark.engine && index === 0 ? (
+            <span
+              className="size-2 shrink-0 rounded-full"
+              style={{ backgroundColor: PV_LINE_COLORS[mark.engine] }}
+            />
+          ) : null}
+          {note}
+        </p>
+      ))}
     </div>
   )
 }
@@ -168,6 +133,10 @@ export function OpeningFrame({
   const { state } = useGame()
   const {
     moves,
+    marks,
+    outside,
+    hasEngine,
+    describeMark,
     message,
     failed,
     retry,
@@ -196,20 +165,60 @@ export function OpeningFrame({
   }, [])
 
   const tiles = useMemo(
-    () => layoutFrame(moves, size.width, size.height, showRest),
-    [moves, size, showRest]
+    () => layoutFrame(moves, size.width, size.height, showRest, hasEngine),
+    [moves, size, showRest, hasEngine]
   )
   const infos = useMemo(
     () => new Map(moves.map((move) => [move.uci, move])),
     [moves]
   )
 
+  // The place for a move of the engine can be empty.
+  const active = tiles.filter(({ key }) => key !== "engine" || outside)
   const inView = (id: string | null) =>
-    tiles.find(({ key }) => id === `${view} ${key}`)
+    active.find(({ key }) => id === `${view} ${key}`)
   const previewTile = inView(hovered) ?? inView(focused)
-  const tabTile = inView(tabStop) ?? tiles[0]
-  const restCount = tiles.at(-1)?.rest ? moves.length - (tiles.length - 1) : 0
-  const restLabel = t("opening.rest", { count: restCount })
+  const tabTile = inView(tabStop) ?? active[0]
+
+  // The tile for the other moves has the best of their marks.
+  const shown = new Set(tiles.map(({ key }) => key))
+  const hidden = moves.filter(({ uci }) => !shown.has(uci))
+  const hiddenMarks = hidden.flatMap(({ uci }) => marks.get(uci) ?? [])
+  const restMark: MoveMark = {
+    engine:
+      ([1, 2, 3] as const).find((rank) =>
+        hiddenMarks.some(({ engine }) => engine === rank)
+      ) ?? null,
+    played: hiddenMarks.some(({ played }) => played),
+  }
+
+  function describe(key: string) {
+    if (key === "rest") {
+      const text = t("opening.rest", { count: hidden.length })
+      return { mark: restMark, title: "", text, label: text }
+    }
+    if (key === "engine") {
+      return {
+        mark: outside?.mark ?? NO_MARK,
+        title: outside?.san ?? "",
+        text: t("opening.outside"),
+        label: outside
+          ? `${outside.san}, ${t("opening.outside")}`
+          : t("opening.engineEmpty"),
+      }
+    }
+    const info = infos.get(key)
+    return {
+      mark: marks.get(key) ?? NO_MARK,
+      title: info?.label ?? "",
+      text: "",
+      label: [info?.san, info?.name?.family, info?.name?.variation]
+        .filter(Boolean)
+        .join(", "),
+    }
+  }
+
+  const preview = previewTile ? describe(previewTile.key) : null
 
   // The played tile is gone, so the focus goes to the first new one.
   useLayoutEffect(() => {
@@ -233,12 +242,13 @@ export function OpeningFrame({
   }, [previewing])
 
   function play(key: string, moveFocus: boolean) {
-    if (isRest(key)) {
+    if (key === "engine" && !outside) return
+    if (key === "rest") {
       setRestOf(showRest ? null : state.fen)
       focusTile.current = moveFocus
       return
     }
-    const played = playMove(key)
+    const played = playMove(key === "engine" ? outside!.uci : key)
     focusTile.current = played && moveFocus
   }
 
@@ -258,7 +268,7 @@ export function OpeningFrame({
       if (!event.repeat) play(key, true)
       return
     }
-    const index = tiles.findIndex((tile) => tile.key === key)
+    const index = active.findIndex((tile) => tile.key === key)
     const target = {
       ArrowRight: index + 1,
       ArrowDown: index + 1,
@@ -270,7 +280,7 @@ export function OpeningFrame({
     if (target === undefined) return
     // Prevented, so the page does not step through the game too.
     event.preventDefault()
-    const next = tiles.at(target % tiles.length)!.key
+    const next = active.at(target % active.length)!.key
     event.currentTarget
       .querySelector<SVGElement>(`[data-move="${next}"]`)
       ?.focus({ preventScroll: true })
@@ -290,7 +300,7 @@ export function OpeningFrame({
     >
       <svg
         ref={measure}
-        className="absolute inset-0 size-full"
+        className="absolute inset-0 size-full overflow-visible"
         role={tiles.length > 0 ? "none" : undefined}
         aria-hidden={tiles.length > 0 ? undefined : true}
         onMouseDown={(event) => {
@@ -313,12 +323,27 @@ export function OpeningFrame({
         onBlur={() => setFocused(null)}
       >
         {tiles.length > 0 ? (
-          <Tiles
-            tiles={tiles}
-            infos={infos}
-            restLabel={restLabel}
-            tabStop={tabTile?.key}
-          />
+          tiles.map((tile) => {
+            const { mark, label } = describe(tile.key)
+            const notes = describeMark(mark)
+            const name = infos.get(tile.key)?.name
+            return (
+              <OpeningTile
+                key={tile.key}
+                tile={tile}
+                move={tile.key === "engine" ? outside?.san : undefined}
+                lang={
+                  name && !name.translated && notes.length === 0
+                    ? "en"
+                    : undefined
+                }
+                ariaLabel={[label, ...notes].join(", ")}
+                engine={mark.engine}
+                played={mark.played}
+                tabStop={tile === tabTile}
+              />
+            )
+          })
         ) : size.width > FRAME_WIDTH ? (
           <rect
             x={FRAME_WIDTH / 2}
@@ -331,12 +356,13 @@ export function OpeningFrame({
           />
         ) : null}
       </svg>
-      {previewTile ? (
+      {previewTile && preview ? (
         <Preview
           tile={previewTile}
           info={infos.get(previewTile.key)}
-          restLabel={restLabel}
           size={size}
+          {...preview}
+          notes={describeMark(preview.mark)}
         />
       ) : null}
       {message || failed ? (

@@ -17,6 +17,10 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 - Moves on the openings frame can be played with the mouse or the keyboard, and each shows
   the name of its opening first. The "+9" tile leads to the rest of the moves. "Undo" brings
   back a variation that a move from the frame replaced.
+- With the engine on, the openings frame numbers its three best moves in the colors of their
+  lines, and a dashed tile has its best move outside the known lines. The next move of the
+  game or the variation is underlined. In Practice mode all of it is covered until the
+  reveal. "Help" explains the marks.
 - Below 1024px an "Openings" tab under the board lists the known moves with the names of
   their openings. A tap plays the move by the same rules as the frame.
 - "End of known lines" on the move list, after the last position found in the openings data.

@@ -81,6 +81,9 @@ Openings:
   1024px up. The length of a tile follows the number of named lines after the move, not how
   often it is played. Point at a tile to see the name of the opening, click it to play the
   move. With the keyboard: Tab to the frame, arrows between the moves, Enter to play.
+- With the engine on, its three best moves have their number and color on the tiles. Its
+  best move outside the known lines has a dashed tile of its own. The next move of the game
+  is underlined.
 - On a smaller screen the "Openings" tab under the board has the same moves as a list, with
   a bar in place of the length of the tile.
 - In the middle of a game one of these moves starts a variation and the game stays as it

@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo } from "react"
+import { Chess } from "chess.js"
 
 import { getCurrentLine } from "@/context/game-context"
 import { useEngine } from "@/hooks/use-engine"
@@ -21,7 +22,30 @@ export type KnownMove = OpeningMove & {
   eco: string
 }
 
+export type EngineRank = 1 | 2 | 3
+
+/** What the engine and the game say about a move. */
+export type MoveMark = {
+  /** Its place among the lines of the engine. */
+  engine: EngineRank | null
+  /** It is the next move of the game or of the variation on the board. */
+  played: boolean
+}
+
 const NO_MOVES: KnownMove[] = []
+
+function toSan(fen: string, uci: string): string | null {
+  try {
+    return new Chess(fen).move({
+      from: uci.slice(0, 2),
+      to: uci.slice(2, 4),
+      promotion: uci[4],
+    }).san
+  } catch {
+    // The engine can still be on the position before.
+    return null
+  }
+}
 
 /**
  * The known moves from the shown position, and the rules for playing them. The
@@ -64,6 +88,45 @@ export function useKnownMoves() {
     })
   }, [covered, position, lastOpening, locale, state.fen])
 
+  const inVariation = state.variation !== null && state.variationIndex !== null
+  const next = inVariation
+    ? state.variation!.moves[state.variationIndex!]
+    : state.history[state.currentMoveIndex]
+  const playedSan = next?.san ?? null
+  const hasEngine = uiState.engineEnabled && moves.length > 0
+  // A new score comes many times a second, mostly for the same moves.
+  const engineMoves = hasEngine
+    ? engineState.pvLines.map(({ id, pv }) => `${id}${pv[0] ?? ""}`).join(" ")
+    : ""
+  const { marks, outside } = useMemo(() => {
+    const ranks = new Map(
+      engineMoves
+        .split(" ")
+        .filter((move) => move.length > 1)
+        .map((move) => [move.slice(1), Number(move[0]) as EngineRank])
+    )
+    const marks = new Map<string, MoveMark>()
+    for (const { uci, san } of moves) {
+      const engine = ranks.get(uci) ?? null
+      const played = san === playedSan
+      if (engine || played) marks.set(uci, { engine, played })
+      ranks.delete(uci)
+    }
+    const [best] = [...ranks].sort(([, a], [, b]) => a - b)
+    const san = best ? toSan(state.fen, best[0]) : null
+    return {
+      marks,
+      outside:
+        best && san
+          ? {
+              uci: best[0],
+              san,
+              mark: { engine: best[1], played: san === playedSan },
+            }
+          : null,
+    }
+  }, [engineMoves, moves, playedSan, state.fen])
+
   /** Shown when there are no moves, except while the data downloads. */
   const message = covered
     ? t("opening.covered")
@@ -88,6 +151,19 @@ export function useKnownMoves() {
 
   return {
     moves,
+    /** By UCI, only for the moves that have one. */
+    marks,
+    /** The best move of the engine that is not a known one. */
+    outside,
+    hasEngine,
+    /** What the marks say, for a tooltip and for screen readers. */
+    describeMark: ({ engine, played }: MoveMark) =>
+      [
+        engine ? t("opening.engineMove", { rank: engine }) : "",
+        played
+          ? t(inVariation ? "opening.playedInVariation" : "opening.played")
+          : "",
+      ].filter(Boolean),
     message,
     failed: failed && !covered,
     retry,

@@ -126,11 +126,20 @@ for (const width of [1440, 390]) {
         if (!phone) {
           await button(page, "Otwarcia").click()
           await expect(page.getByTestId("opening-frame")).toBeVisible()
+          await expectNoViolations(page, "frame past the known lines")
+          await button(page, "Pierwszy ruch").click()
+          await button(page, "Silnik").click()
+          await expect(
+            page.locator("[data-testid=opening-tile][data-engine]").first()
+          ).toBeVisible()
           await expectNoViolations(page, "frame with openings")
+          await button(page, "Silnik").click()
+          await button(page, "Ostatni ruch").click()
           await button(page, "Otwarcia").click()
         }
 
         if (phone) {
+          await button(page, "Silnik").click()
           await page.getByRole("tab", { name: "Otwarcia" }).click()
           await expect(page.getByTestId("opening-list")).toBeVisible()
           await expectNoViolations(page, "end of the known lines")
@@ -138,8 +147,12 @@ for (const width of [1440, 390]) {
           await expect(
             page.locator("[data-testid=opening-list] [data-move=e2e4]")
           ).toBeVisible()
+          await expect(
+            page.getByTestId("opening-engine-rank").first()
+          ).toBeVisible()
           await expectNoViolations(page, "list of openings")
           await page.getByRole("tab", { name: "Analiza" }).click()
+          await button(page, "Silnik").click()
 
           await button(page, "Heatmapa").click()
           await button(page, "Więcej opcji").click()

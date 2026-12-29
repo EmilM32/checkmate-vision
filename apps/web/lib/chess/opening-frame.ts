@@ -5,6 +5,8 @@ export const FRAME_WIDTH = 34
 
 const MAX_MOVES = 11
 const MIN_LENGTH = 34
+// Fits "Nbxd7+" along the top edge.
+const ENGINE_LENGTH = 60
 // Half of the space between two tiles, with the rounding stroke of a tile.
 const TILE_INSET = 3
 // A tile that would end this close to a corner ends before it.
@@ -17,7 +19,10 @@ const LABEL_SPACE = 4
 type Point = [x: number, y: number]
 
 export type FrameTile = {
-  /** UCI of the move, or "rest" for the moves over the limit. */
+  /**
+   * UCI of the move, "rest" for the moves over the limit, or "engine" for the
+   * place kept for a move of the engine.
+   */
   key: string
   label: string
   rest: boolean
@@ -25,7 +30,7 @@ export type FrameTile = {
   /** Where the label goes, or null when the tile is too small for it. */
   text: { x: number; y: number; rotate: 0 | 90 | -90 } | null
   /** The middle of its longest part: top, right, bottom or left side. */
-  middle: { x: number; y: number; side: number }
+  middle: { x: number; y: number; side: number; length: number }
 }
 
 /** Splits 1 by weight, but gives each weight at least `min`. */
@@ -56,13 +61,16 @@ export function shareLength(weights: number[], min: number): number[] {
  * the middle of the top edge clockwise. A tile is as long as the square root
  * of its number of named lines, so one popular move does not take the strip.
  * With `showRest` it has the moves over the limit; the last tile, always in the
- * same place, then stands for the first ones.
+ * same place, then stands for the first ones. With `engineTile` the strip ends
+ * with an empty tile of a fixed length, so that a move the engine finds or drops
+ * later does not shift the others.
  */
 export function layoutFrame(
   moves: OpeningMove[],
   width: number,
   height: number,
-  showRest = false
+  showRest = false,
+  engineTile = false
 ): FrameTile[] {
   const w = width - 2 * FRAME_WIDTH
   const h = height - 2 * FRAME_WIDTH
@@ -121,16 +129,21 @@ export function layoutFrame(
     items.push({ key: "rest", label: `+${rest}`, rest: true, weight: 0 })
   }
 
+  const shared = perimeter - (engineTile ? ENGINE_LENGTH : 0)
   let distance = 0
   const ends = shareLength(
     items.map(({ weight }) => weight),
-    MIN_LENGTH / perimeter
+    MIN_LENGTH / shared
   ).map((share) => {
-    distance += share * perimeter
+    distance += share * shared
     const near = corners.find((at) => Math.abs(at - distance) < CORNER_SNAP)
     return near === undefined ? distance : near - CORNER_SNAP
   })
-  ends[ends.length - 1] = perimeter
+  ends[ends.length - 1] = shared
+  if (engineTile) {
+    items.push({ key: "engine", label: "", rest: false, weight: 0 })
+    ends.push(perimeter)
+  }
 
   return items.map(({ key, label, rest: isRest }, index) => {
     const from = (index === 0 ? 0 : ends[index - 1]!) + TILE_INSET
@@ -177,7 +190,7 @@ export function layoutFrame(
         : turned
           ? { x, y, rotate: side === 1 ? 90 : -90 }
           : null,
-      middle: { x, y, side },
+      middle: { x, y, side, length },
     }
   })
 }

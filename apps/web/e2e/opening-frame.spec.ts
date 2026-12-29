@@ -261,4 +261,72 @@ test.describe("frame with openings", () => {
     await page.keyboard.press("Shift+Tab")
     await expect(frame(page).locator(":focus")).toHaveCount(0)
   })
+
+  // Has fixed answers, so the marks do not depend on the real engine.
+  const fakeEngine = (page: Page, lines: Record<string, string[]>) =>
+    page.addInitScript((answers) => {
+      class FakeStockfish {
+        onmessage: ((event: { data: string }) => void) | null = null
+        onerror = null
+        fen = ""
+        terminate() {}
+        postMessage(command: string) {
+          const say = (data: string) =>
+            setTimeout(() => this.onmessage?.({ data }), 0)
+          if (command === "uci") say("uciok")
+          if (command === "isready") say("readyok")
+          if (command.startsWith("position fen ")) {
+            this.fen = command.slice("position fen ".length).split(" ")[0]!
+          }
+          if (!command.startsWith("go")) return
+          const moves = answers[this.fen] ?? []
+          moves.forEach((move, index) =>
+            say(
+              `info depth 20 multipv ${index + 1} score cp ${30 - index} nodes 1 nps 1 pv ${move}`
+            )
+          )
+          if (moves[0]) say(`bestmove ${moves[0]}`)
+        }
+      }
+      Object.assign(window, { Worker: FakeStockfish })
+    }, lines)
+
+  test("shows the moves of the engine and of the game", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await fakeEngine(page, {
+      "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR": ["d2d4", "e2e4", "g1f3"],
+      "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR": ["c7c5", "e7e5", "b7b5"],
+    })
+    await open(page, "/?sample=1")
+    await button(page, "Otwarcia").click()
+    await button(page, "Pierwszy ruch").click()
+    await expect(tile(page, "e2e4")).toHaveAttribute("data-played", "true")
+    await button(page, "Silnik").click()
+
+    await expect(tile(page, "d2d4")).toHaveAttribute("data-engine", "1")
+    await expect(tile(page, "e2e4")).toHaveAccessibleName(
+      "e4, Debiut piona królewskiego, Ruch nr 2 silnika, Następny ruch w partii"
+    )
+    await expect(tile(page, "g1f3")).toHaveAttribute("data-engine", "3")
+
+    // The move of the engine that no known line has is on the frame as well.
+    await label(page, "e2e4").first().click()
+    await expect(tile(page, "c7c5")).toHaveAttribute("data-engine", "1")
+    await expect(tile(page, "engine")).toHaveAccessibleName(
+      "b5, Poza znanymi liniami, Ruch nr 3 silnika"
+    )
+
+    // Practice covers all of it until the reveal.
+    await page.getByRole("radio", { name: "Ćwiczenie" }).click()
+    await expect(frame(page)).toContainText("Kontynuacje zakryte do odkrycia")
+    await expect(frame(page).locator("[data-move]")).toHaveCount(0)
+    await button(page, "Odkryj").click()
+    await expect(tile(page, "c7c5")).toHaveAttribute("data-engine", "1")
+
+    // The next position is a new question.
+    await label(page, "engine").first().click()
+    await expect(frame(page)).toContainText("Kontynuacje zakryte do odkrycia")
+    await page.getByRole("radio", { name: "Analiza" }).click()
+    await expect(frame(page)).toContainText("Poza znanymi liniami")
+  })
 })

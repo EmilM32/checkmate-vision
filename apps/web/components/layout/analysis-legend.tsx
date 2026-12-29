@@ -1,7 +1,15 @@
 "use client"
 
 import { Fragment } from "react"
-import { Cpu, Eye, EyeOff, Keyboard, MoveRight, Play } from "lucide-react"
+import {
+  BookOpen,
+  Cpu,
+  Eye,
+  EyeOff,
+  Keyboard,
+  MoveRight,
+  Play,
+} from "lucide-react"
 
 import { useEngine } from "@/hooks/use-engine"
 import { useI18n } from "@/hooks/use-i18n"
@@ -51,6 +59,14 @@ export function AnalysisLegend() {
             </li>
           ))}
         </ul>
+      </div>
+
+      <div className="mt-2 rounded-md border border-border/60 bg-muted/25 p-2 text-sm leading-snug text-muted-foreground">
+        <p className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+          <BookOpen className="size-3" />
+          {t("toolbar.openings")}
+        </p>
+        <p className="mt-1">{t("analysisLegend.openingsDesc")}</p>
       </div>
 
       <div className="mt-2 rounded-md border border-border/60 bg-muted/25 p-2 text-sm leading-snug text-muted-foreground">

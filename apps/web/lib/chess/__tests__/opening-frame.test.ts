@@ -71,6 +71,19 @@ describe("layoutFrame", () => {
     expect(rest.at(-1)?.middle).toMatchObject({ x: expect.closeTo(x), side })
   })
 
+  it("keeps a place for the engine that does not depend on its move", () => {
+    const moves = Array.from({ length: 20 }, (_, i) => move(`m${i}`, 20 - i))
+    const first = layoutFrame(moves, 700, 670, false, true)
+    const rest = layoutFrame(moves, 700, 670, true, true)
+
+    for (const tiles of [first, rest]) {
+      expect(tiles.at(-1)).toMatchObject({ key: "engine", text: { rotate: 0 } })
+      expect(tiles.at(-1)!.middle.length).toBeCloseTo(54)
+      expect(tiles.at(-2)?.rest).toBe(true)
+    }
+    expect(rest.at(-2)?.middle.x).toBeCloseTo(first.at(-2)!.middle.x)
+  })
+
   it("makes a tile with four times the lines twice as long", () => {
     const [first, second] = layoutFrame(
       [move("e4", 4), move("d4", 1)],

@@ -198,6 +198,7 @@
     "guessRevealed": "Tryb ćwiczenia – analiza odkryta",
     "guessHidden": "Tryb ćwiczenia – analiza ukryta",
     "arrowsDesc": "Strzałki pokazują pierwszy ruch każdej linii silnika. Kolor odpowiada pasku przy linii w panelu analizy; najlepsza linia ma najgrubszą strzałkę.",
+    "openingsDesc": "Znane ruchy na ramce wokół szachownicy. Dłuższe pole to więcej nazwanych linii, nie częstszy ruch. Numery 1–3 i kolory to najlepsze ruchy silnika, a przerywana linia oznacza jego ruch spoza znanych linii. Podkreślony jest następny ruch w partii.",
     "keysTitle": "Klawiatura",
     "keys": {
       "moves": {
@@ -290,7 +291,11 @@
     "label": "Otwarcie",
     "unnamed": "Jeszcze bez nazwy",
     "endOfKnown": "koniec znanych linii",
-    "loadFailed": "Nie udało się wczytać nazw otwarć."
+    "loadFailed": "Nie udało się wczytać nazw otwarć.",
+    "engineMove": "Ruch nr {{rank}} silnika",
+    "played": "Następny ruch w partii",
+    "engineEmpty": "Miejsce na ruch silnika spoza znanych linii",
+    "playedInVariation": "Następny ruch w wariancie"
   },
   "about": {
     "title": "O aplikacji i licencje",
