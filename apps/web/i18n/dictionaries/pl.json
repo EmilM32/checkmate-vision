@@ -276,6 +276,12 @@
   "help": {
     "open": "Pomoc: narzędzia i heatmapa"
   },
+  "opening": {
+    "label": "Otwarcie",
+    "unnamed": "Jeszcze bez nazwy",
+    "endOfKnown": "koniec znanych linii",
+    "loadFailed": "Nie udało się wczytać nazw otwarć."
+  },
   "about": {
     "title": "O aplikacji i licencje",
     "app": "Wolne oprogramowanie na licencji GNU GPL 3.0. Bez żadnej gwarancji.",

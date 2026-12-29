@@ -1063,6 +1063,85 @@ test.describe("code loaded on first use", () => {
   })
 })
 
+test.describe("openings", () => {
+  const opening = (page: Page) =>
+    page.getByRole("group", { name: "Otwarcie" }).filter({ visible: true })
+  const endOfKnown = (page: Page) =>
+    page.getByTestId("end-of-known").filter({ visible: true })
+
+  /** Counts the downloads of the openings data, and can refuse them. */
+  async function watchOpenings(page: Page) {
+    const control = { block: false, requests: 0 }
+    await page.route("**/_next/static/**/*.js*", async (route) => {
+      const response = await route.fetch()
+      const body = await response.text()
+      if (body.includes("Najdorf Variation")) {
+        control.requests += 1
+        if (control.block) return route.abort()
+      }
+      await route.fulfill({ response, body })
+    })
+    return control
+  }
+
+  for (const width of [1440, 1100, 390]) {
+    test(`names the opening of the sample game at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 })
+      const control = await watchOpenings(page)
+      await page.goto("/")
+      await expect(page.locator("[data-piece]").first()).toBeVisible()
+      await page.waitForLoadState("networkidle")
+      expect(control.requests).toBe(0)
+
+      await page
+        .getByRole("button", { name: "Wczytaj przykładową partię" })
+        .filter({ visible: true })
+        .click()
+      if (width < 1024) await page.getByRole("tab", { name: "Ruchy" }).click()
+
+      await expect(opening(page)).toContainText("Obrona Pirca")
+      await expect(opening(page)).toContainText("B07")
+      await expect(endOfKnown(page)).toHaveText("koniec znanych linii")
+      const list = page.getByTestId("move-list").filter({ visible: true })
+      const rows = await list.locator("> li").allTextContents()
+      const end = rows.indexOf("koniec znanych linii")
+      expect(rows.slice(end - 1, end + 2)).toEqual([
+        "4.Be3",
+        "koniec znanych linii",
+        "4.…Bg7",
+      ])
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth
+        )
+      ).toBe(true)
+    })
+  }
+
+  test("offers a retry when the openings do not download", async ({ page }) => {
+    const control = await watchOpenings(page)
+    control.block = true
+    await page.goto("/?sample=1")
+
+    await expect(opening(page)).toContainText(
+      "Nie udało się wczytać nazw otwarć.",
+      { timeout: 15_000 }
+    )
+    await expect(endOfKnown(page)).toHaveCount(0)
+
+    control.block = false
+    await opening(page)
+      .getByRole("button", { name: "Spróbuj ponownie" })
+      .focus()
+    await page.keyboard.press("Enter")
+    await expect(opening(page)).toBeFocused()
+    await expect(opening(page)).toContainText("Obrona Pirca")
+    await expect(endOfKnown(page)).toHaveCount(1)
+  })
+})
+
 test.describe("touch targets", () => {
   /** Visible controls smaller than 44 px, without the board itself. */
   function smallTargets(page: Page) {

@@ -276,6 +276,12 @@
   "help": {
     "open": "Help: tools and heatmap"
   },
+  "opening": {
+    "label": "Opening",
+    "unnamed": "No name yet",
+    "endOfKnown": "end of known lines",
+    "loadFailed": "The opening names could not be loaded."
+  },
   "about": {
     "title": "About and licenses",
     "app": "Free software under the GNU GPL 3.0. It comes without any warranty.",

@@ -15,6 +15,7 @@ import { CornerUpLeft, X } from "lucide-react"
 import { useEngine } from "@/hooks/use-engine"
 import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
+import { getEndOfKnown, useOpeningLines } from "@/hooks/use-opening-lines"
 import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion"
 import { useUI } from "@/hooks/use-ui"
 import type { MoveEntry, Variation } from "@/context/game-context"
@@ -41,7 +42,15 @@ type MoveRow = {
   black?: PlyEntry
 }
 
-function buildMoveRows(history: MoveEntry[], initialFen: string): MoveRow[] {
+/**
+ * The known moves end after `endOfKnown` plies. A move pair is split there, so
+ * the marker can stand between its two moves.
+ */
+function buildMoveRows(
+  history: MoveEntry[],
+  initialFen: string,
+  endOfKnown: number | null
+): MoveRow[] {
   const numbering = getMoveNumbering(initialFen)
   const rows: MoveRow[] = []
 
@@ -49,7 +58,7 @@ function buildMoveRows(history: MoveEntry[], initialFen: string): MoveRow[] {
     const ply = index + 1
     const moveNumber = getPlyMoveNumber(ply, numbering)
     let row = rows.at(-1)
-    if (!row || row.moveNumber !== moveNumber) {
+    if (!row || row.moveNumber !== moveNumber || index === endOfKnown) {
       row = { moveNumber }
       rows.push(row)
     }
@@ -58,6 +67,8 @@ function buildMoveRows(history: MoveEntry[], initialFen: string): MoveRow[] {
 
   return rows
 }
+
+const firstPly = (row: MoveRow) => (row.white ?? row.black)?.ply ?? 0
 
 // `ply` and `move` are separate props on purpose: a move keeps its reference
 // until it is analysed, while `PlyEntry` objects are new on every render.
@@ -126,6 +137,7 @@ function VariationLine({
   variation,
   initialFen,
   activeIndex,
+  endOfKnown,
   activeRef,
   showClassification,
   onSelect,
@@ -133,6 +145,8 @@ function VariationLine({
   onDelete,
 }: {
   variation: Variation
+  /** In plies from the start of the game. */
+  endOfKnown: number | null
   showClassification: boolean
   initialFen: string
   activeIndex: number | null
@@ -158,40 +172,47 @@ function VariationLine({
         const prefix = isWhite ? `${number}.` : i === 0 ? `${number}...` : null
         const isActive = activeIndex === index
         return (
-          <span key={index} className="inline-flex items-center gap-0.5">
-            {prefix ? (
-              <span className="text-muted-foreground">{prefix}</span>
+          <Fragment key={index}>
+            {ply - 1 === endOfKnown ? (
+              <span className="border-x border-dashed border-muted-foreground/60 px-1.5 font-sans text-xs text-muted-foreground">
+                {t("opening.endOfKnown")}
+              </span>
             ) : null}
-            <button
-              ref={isActive ? activeRef : undefined}
-              onClick={() => onSelect(index)}
-              aria-label={
-                showClassification && move.classification
-                  ? `${move.san}, ${t(CLASSIFICATION_LABEL_KEYS[move.classification])}`
-                  : undefined
-              }
-              aria-current={isActive ? "step" : undefined}
-              className={`min-h-6 cursor-pointer rounded px-1 pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${
-                isActive
-                  ? "bg-accent text-accent-foreground"
-                  : "text-foreground/80 hover:bg-muted"
-              }`}
-            >
-              {move.san}
-              {showClassification &&
-              move.classification &&
-              CLASSIFICATION_SYMBOLS[move.classification] ? (
-                <span
-                  className="font-bold"
-                  style={{
-                    color: CLASSIFICATION_TEXT_COLORS[move.classification],
-                  }}
-                >
-                  {CLASSIFICATION_SYMBOLS[move.classification]}
-                </span>
+            <span className="inline-flex items-center gap-0.5">
+              {prefix ? (
+                <span className="text-muted-foreground">{prefix}</span>
               ) : null}
-            </button>
-          </span>
+              <button
+                ref={isActive ? activeRef : undefined}
+                onClick={() => onSelect(index)}
+                aria-label={
+                  showClassification && move.classification
+                    ? `${move.san}, ${t(CLASSIFICATION_LABEL_KEYS[move.classification])}`
+                    : undefined
+                }
+                aria-current={isActive ? "step" : undefined}
+                className={`min-h-6 cursor-pointer rounded px-1 pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${
+                  isActive
+                    ? "bg-accent text-accent-foreground"
+                    : "text-foreground/80 hover:bg-muted"
+                }`}
+              >
+                {move.san}
+                {showClassification &&
+                move.classification &&
+                CLASSIFICATION_SYMBOLS[move.classification] ? (
+                  <span
+                    className="font-bold"
+                    style={{
+                      color: CLASSIFICATION_TEXT_COLORS[move.classification],
+                    }}
+                  >
+                    {CLASSIFICATION_SYMBOLS[move.classification]}
+                  </span>
+                ) : null}
+              </button>
+            </span>
+          </Fragment>
         )
       })}
       <span className="ml-auto inline-flex items-center gap-0.5">
@@ -239,6 +260,8 @@ export function MoveList() {
     [goToMove]
   )
   const variation = state.variation
+  const { lines } = useOpeningLines()
+  const endOfKnown = getEndOfKnown(lines?.game)
   const backToGame = useCallback(() => {
     if (!variation) return
     goToMove(variation.branchIndex)
@@ -273,7 +296,8 @@ export function MoveList() {
     }
 
     active.scrollIntoView({ block: "nearest", behavior })
-  }, [state.currentMoveIndex, state.variationIndex, reduceMotion])
+    // The marker takes a row, so the move may need to scroll back into view.
+  }, [state.currentMoveIndex, state.variationIndex, endOfKnown, reduceMotion])
 
   if (state.history.length === 0) {
     return (
@@ -287,7 +311,7 @@ export function MoveList() {
     )
   }
 
-  const rows = buildMoveRows(state.history, state.initialFen)
+  const rows = buildMoveRows(state.history, state.initialFen, endOfKnown)
   // The variation is listed under the row of the main move it replaces.
   const variationRow = variation
     ? (rows.find((row) =>
@@ -319,7 +343,15 @@ export function MoveList() {
         className="grid grid-cols-[2.5rem_1fr_1fr] gap-y-0.5 font-mono text-sm"
       >
         {rows.map((row) => (
-          <Fragment key={row.moveNumber}>
+          <Fragment key={firstPly(row)}>
+            {firstPly(row) - 1 === endOfKnown ? (
+              <li
+                data-testid="end-of-known"
+                className="col-span-3 flex items-center gap-2 py-0.5 font-sans text-xs text-muted-foreground before:flex-1 before:border-t before:border-dashed before:border-muted-foreground/60 after:flex-1 after:border-t after:border-dashed after:border-muted-foreground/60"
+              >
+                {t("opening.endOfKnown")}
+              </li>
+            ) : null}
             <li className="col-span-3 grid grid-cols-subgrid">
               <span className="flex items-center justify-end pr-1 text-right text-muted-foreground">
                 {row.moveNumber}.
@@ -332,6 +364,7 @@ export function MoveList() {
                 variation={variation}
                 initialFen={state.initialFen}
                 activeIndex={state.variationIndex}
+                endOfKnown={getEndOfKnown(lines?.variation)}
                 activeRef={activeRef}
                 showClassification={analysisVisible}
                 onSelect={goToVariationMove}
