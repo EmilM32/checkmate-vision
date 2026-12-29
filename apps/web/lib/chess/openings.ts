@@ -78,11 +78,14 @@ function parseResults(text: string, index: number): number[] {
   return results
 }
 
-/** Throws on data that does not fit together, so it is never half loaded. */
-export function createOpeningBook(
+/**
+ * Throws on data that does not fit together, so it is never half loaded. It
+ * stops now and then, because a slow phone needs up to half a second for all.
+ */
+function* buildBook(
   data: OpeningsData,
   games: OpeningsGames
-): OpeningBook {
+): Generator<void, OpeningBook> {
   const keys = data.keys.split("\n")
   const moves = data.moves.split("\n")
   const openings = data.openings.split("\n")
@@ -103,6 +106,7 @@ export function createOpeningBook(
   keyParts[0] = keys[0]!.split("/")
 
   for (let index = 0; index < keys.length; index++) {
+    if (index % 100 === 99) yield
     const parts = keyParts[index]
     if (parts?.length !== KEY_PARTS || parts.includes("")) throw damaged(index)
 
@@ -154,4 +158,34 @@ export function createOpeningBook(
   }
 
   return { find: (fen) => book.get(positionKey(fen)) ?? null }
+}
+
+/** Builds the book in one go. */
+export function createOpeningBook(
+  data: OpeningsData,
+  games: OpeningsGames
+): OpeningBook {
+  const steps = buildBook(data, games)
+  for (;;) {
+    const step = steps.next()
+    if (step.done) return step.value
+  }
+}
+
+const SLICE_MS = 10
+
+/** Builds the book in short slices, so that the page can respond meanwhile. */
+export async function loadOpeningBook(
+  data: OpeningsData,
+  games: OpeningsGames
+): Promise<OpeningBook> {
+  const steps = buildBook(data, games)
+  for (;;) {
+    const end = performance.now() + SLICE_MS
+    do {
+      const step = steps.next()
+      if (step.done) return step.value
+    } while (performance.now() < end)
+    await new Promise((resolve) => setTimeout(resolve))
+  }
 }

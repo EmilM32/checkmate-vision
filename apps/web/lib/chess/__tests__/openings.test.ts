@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   createOpeningBook,
+  loadOpeningBook,
   type OpeningsData,
   type OpeningsGames,
 } from "@/lib/chess/openings"
@@ -217,5 +218,19 @@ describe("damaged openings data", () => {
     expect(() => createOpeningBook(small, { ...played, ...damage })).toThrow(
       /Damaged/
     )
+  })
+})
+
+describe("loadOpeningBook", () => {
+  it("gives the same book in slices", async () => {
+    const sliced = await loadOpeningBook(data, games)
+    for (const fen of [fenAfter(), fenAfter("e4", "c5"), fenAfter("d4")]) {
+      expect(sliced.find(fen)).toEqual(book.find(fen))
+    }
+  })
+
+  it("refuses damaged data as a whole", async () => {
+    const damaged = { ...games, positions: `${games.positions}\n1` }
+    await expect(loadOpeningBook(data, damaged)).rejects.toThrow("Damaged")
   })
 })

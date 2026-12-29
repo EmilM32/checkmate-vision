@@ -1,7 +1,7 @@
 "use client"
 
 import { createLazyModule, useLazyModule } from "@/hooks/use-lazy-module"
-import { createOpeningBook } from "@/lib/chess/openings"
+import { loadOpeningBook } from "@/lib/chess/openings"
 
 // Over 100 KB gzipped, so it is not part of the first page load.
 const openingBook = createLazyModule(async () => {
@@ -9,7 +9,7 @@ const openingBook = createLazyModule(async () => {
     import("@/lib/chess/openings-data.json"),
     import("@/lib/chess/openings-games.json"),
   ])
-  return createOpeningBook(data, games)
+  return loadOpeningBook(data, games)
 })
 
 /** Known openings, downloaded once `active` is set. */
