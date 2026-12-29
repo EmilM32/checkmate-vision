@@ -1,31 +1,76 @@
 "use client"
 
-import { useEffect, useId, useMemo, useRef, useState } from "react"
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Dialog } from "radix-ui"
 
+import { useTraining } from "@/context/training-context"
+import { fade } from "@/components/layout/dialog-fade"
 import { LoadError } from "@/components/layout/load-error"
 import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
 import { useOpeningIndex } from "@/hooks/use-opening-book"
 import { startsFromSetup } from "@/lib/chess/game-line"
+import { formatLine } from "@/lib/chess/move-numbering"
 import { getOpeningName } from "@/lib/chess/opening-names"
 import { searchOpenings } from "@/lib/chess/opening-search"
 import type { NamedOpening } from "@/lib/chess/openings"
 
 const MAX_RESULTS = 50
 
-function formatMoves(moves: NamedOpening["moves"]): string {
-  return moves
-    .map(({ san }, ply) => (ply % 2 === 0 ? `${ply / 2 + 1}. ${san}` : san))
-    .join(" ")
+type OpeningSearchDialogProps = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  returnFocusRef: RefObject<HTMLElement | null>
+  /** Takes the opening, which otherwise goes on the board. */
+  onPick?: (opening: NamedOpening) => void
 }
 
-/** The content of the dialog that puts an opening on the board by its name. */
-export function OpeningSearch({ onClose }: { onClose: () => void }) {
+/** Finds an opening by its name or ECO code. */
+export function OpeningSearchDialog({
+  open,
+  onOpenChange,
+  returnFocusRef,
+  onPick,
+}: OpeningSearchDialogProps) {
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className={`fixed inset-0 z-50 bg-black/50 ${fade}`} />
+        {/* Near the top and low enough to leave room for a phone keyboard. */}
+        <Dialog.Content
+          aria-describedby={undefined}
+          className={`fixed top-3 left-1/2 z-50 flex max-h-[min(34rem,75svh)] w-[min(32rem,calc(100%-1.5rem))] -translate-x-1/2 flex-col rounded-2xl bg-background text-foreground shadow-lg ring-1 ring-foreground/10 outline-hidden md:top-[12svh] pointer-coarse:max-h-[55svh] ${fade}`}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            returnFocusRef.current?.focus()
+          }}
+        >
+          <OpeningSearch onClose={() => onOpenChange(false)} onPick={onPick} />
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
+
+function OpeningSearch({
+  onClose,
+  onPick,
+}: {
+  onClose: () => void
+  onPick?: (opening: NamedOpening) => void
+}) {
   const { t, locale } = useI18n()
   const { state, playLine } = useGame()
+  const { training, stop: stopTraining } = useTraining()
   const { index, failed, retry } = useOpeningIndex(true)
   const [query, setQuery] = useState("")
   const [active, setActive] = useState(0)
@@ -60,13 +105,19 @@ export function OpeningSearch({ onClose }: { onClose: () => void }) {
   }, [pending])
 
   function show(opening: NamedOpening) {
+    // The game from before a training comes back first, and keeps the opening.
+    stopTraining()
     playLine(opening.moves.map(({ uci }) => uci))
     onClose()
   }
 
   function choose(opening: NamedOpening | undefined) {
     if (!opening) return
-    if (startsFromSetup(state)) setPending(opening)
+    if (onPick) {
+      onPick(opening)
+      onClose()
+    } else if (startsFromSetup(training?.saved.game ?? state))
+      setPending(opening)
     else show(opening)
   }
 
@@ -201,7 +252,7 @@ export function OpeningSearch({ onClose }: { onClose: () => void }) {
                     </span>
                   ) : null}
                   <span className="line-clamp-2 font-mono text-xs leading-4 text-muted-foreground">
-                    {formatMoves(opening.moves)}
+                    {formatLine(opening.moves)}
                   </span>
                 </span>
                 <span className="shrink-0 rounded bg-background px-1.5 font-mono text-xs leading-5 ring-1 ring-border">

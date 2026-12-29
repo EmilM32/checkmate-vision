@@ -38,7 +38,8 @@ import { Dialog, DropdownMenu } from "radix-ui"
 import { HeatmapLegend } from "@/components/board/heatmap-legend"
 import { About } from "@/components/layout/about"
 import { AnalysisLegend } from "@/components/layout/analysis-legend"
-import { OpeningSearch } from "@/components/layout/opening-search"
+import { fade } from "@/components/layout/dialog-fade"
+import { OpeningSearchDialog } from "@/components/layout/opening-search"
 import { useI18n } from "@/hooks/use-i18n"
 import { usePracticeMode } from "@/hooks/use-practice-mode"
 import { useUI } from "@/hooks/use-ui"
@@ -68,9 +69,6 @@ const TOOLBAR_ITEMS = [
 
 const focusRing =
   "focus-visible:!border-foreground focus-visible:!shadow-[0_0_0_3px_var(--foreground)]"
-
-const fade =
-  "data-[state=open]:animate-[cv-fade-in_150ms_ease-out] data-[state=closed]:animate-[cv-fade-out_100ms_ease-in]"
 
 const menuItem =
   "flex min-h-9 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm outline-none select-none focus-visible:!shadow-[0_0_0_3px_var(--foreground)] pointer-coarse:min-h-11 pointer-fine:data-highlighted:bg-muted pointer-fine:data-highlighted:text-foreground"
@@ -437,24 +435,11 @@ export function Toolbar({
         </Dialog.Portal>
       </Dialog.Root>
 
-      <Dialog.Root open={searchOpen} onOpenChange={setSearchOpen}>
-        <Dialog.Portal>
-          <Dialog.Overlay
-            className={`fixed inset-0 z-50 bg-black/50 ${fade}`}
-          />
-          {/* Near the top and low enough to leave room for a phone keyboard. */}
-          <Dialog.Content
-            aria-describedby={undefined}
-            className={`fixed top-3 left-1/2 z-50 flex max-h-[min(34rem,75svh)] w-[min(32rem,calc(100%-1.5rem))] -translate-x-1/2 flex-col rounded-2xl bg-background text-foreground shadow-lg ring-1 ring-foreground/10 outline-hidden md:top-[12svh] pointer-coarse:max-h-[55svh] ${fade}`}
-            onCloseAutoFocus={(event) => {
-              event.preventDefault()
-              moreRef.current?.focus()
-            }}
-          >
-            <OpeningSearch onClose={() => setSearchOpen(false)} />
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
+      <OpeningSearchDialog
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+        returnFocusRef={moreRef}
+      />
     </div>
   )
 }

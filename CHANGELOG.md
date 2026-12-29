@@ -30,6 +30,10 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
   the family or the ECO code, with the most played openings first. The opening goes on the
   board as a variation of the loaded game, so the game stays, and a position set up from FEN
   is replaced only after a question.
+- Opening training in Practice mode. The player repeats a line from memory with White or Black
+  and the app plays the other side, then on through the known moves. A wrong move is not
+  played: the app shows the known one and the player tries again. A good move outside the known
+  lines is not a mistake. The game from before comes back at the end, and after a reload.
 - "End of known lines" on the move list, after the last position found in the openings data.
 - Data on known openings from the Lichess set: 3865 named lines, found by position. It is
   downloaded when a game is loaded. "Help" names the source and its license.

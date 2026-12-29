@@ -11,6 +11,9 @@ import { GameSummary } from "@/components/analysis/game-summary"
 import { MoveCard } from "@/components/analysis/move-card"
 import { MovesSection } from "@/components/analysis/moves-section"
 import { PVLines } from "@/components/analysis/pv-lines"
+import { TrainingCard } from "@/components/analysis/training-card"
+import { TrainingSetup } from "@/components/analysis/training-setup"
+import { useTraining } from "@/context/training-context"
 import { useEngine } from "@/hooks/use-engine"
 import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
@@ -32,11 +35,12 @@ export function AnalysisPanel() {
     cancelBatchAnalysis,
   } = useEngine()
   const { state: uiState, dispatch } = useUI()
+  const { training } = useTraining()
   const panelRef = useRef<HTMLDivElement>(null)
   useReturnFocus(panelRef)
   // A custom FEN with no moves keeps the import section. Empty start uses the
   // start card instead, so a previous toggle does not stick.
-  const isEmptyStart = isEmptyBoard(state)
+  const isEmptyStart = isEmptyBoard(state) && !training
   const [importToggled, setImportToggled] = useState<boolean | null>(null)
   if (isEmptyStart && importToggled !== null) {
     setImportToggled(null)
@@ -113,110 +117,127 @@ export function AnalysisPanel() {
           <ThemeToggle className="touch-or-narrow:-mr-2" />
         </div>
         <ModeSwitch className="hidden w-full lg:grid" />
-        <div className="flex h-8 items-center justify-between gap-2 touch-or-narrow:h-11">
-          <Button
-            type="button"
-            variant={uiState.engineEnabled ? "secondary" : "ghost"}
-            size="sm"
-            className="h-8 gap-1.5 px-2.5 touch-or-narrow:h-11 touch-or-narrow:min-w-11"
-            aria-pressed={uiState.engineEnabled}
-            onClick={() => dispatch({ type: "UI_TOGGLE_ENGINE" })}
-          >
-            <Cpu className="size-3.5" />
-            {t("toolbar.engine")}
-          </Button>
-          {uiState.guessMode ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 gap-1.5 px-2.5 touch-or-narrow:h-11 touch-or-narrow:min-w-11"
-              onClick={() =>
-                engineState.guessRevealed ? concealAnalysis() : revealAnalysis()
-              }
-            >
-              {engineState.guessRevealed ? (
-                <EyeOff className="size-3.5" />
-              ) : (
-                <Eye className="size-3.5" />
-              )}
-              {engineState.guessRevealed
-                ? t("analysis.hide")
-                : t("common.reveal")}
-            </Button>
-          ) : null}
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {uiState.guessMode
-            ? t("analysis.modePracticeDesc")
-            : t("analysis.modeAnalysisDesc")}
-        </p>
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant={batch.status === "done" ? "outline" : "default"}
-              className="h-10 min-w-0 flex-1 touch-or-narrow:h-11"
-              disabled={noGame}
-              aria-disabled={running || undefined}
-              onClick={handleAnalyzeBatch}
-            >
-              <Play className="size-4" />
-              <span className="tabular-nums">{analyzeLabel}</span>
-            </Button>
-            {running ? (
+        {training ? (
+          <TrainingCard />
+        ) : (
+          <>
+            <div className="flex h-8 items-center justify-between gap-2 touch-or-narrow:h-11">
               <Button
                 type="button"
-                variant="ghost"
-                className="h-10 shrink-0 px-3 touch-or-narrow:h-11 touch-or-narrow:min-w-11"
-                onClick={cancelBatchAnalysis}
+                variant={uiState.engineEnabled ? "secondary" : "ghost"}
+                size="sm"
+                className="h-8 gap-1.5 px-2.5 touch-or-narrow:h-11 touch-or-narrow:min-w-11"
+                aria-pressed={uiState.engineEnabled}
+                onClick={() => dispatch({ type: "UI_TOGGLE_ENGINE" })}
               >
-                {t("analysis.cancelBatch")}
+                <Cpu className="size-3.5" />
+                {t("toolbar.engine")}
               </Button>
-            ) : null}
-          </div>
-          {noGame ? (
-            <p className="text-xs text-muted-foreground">
-              {t("analysis.loadGameFirst")}
-            </p>
-          ) : null}
-          {running ? (
-            <div
-              className="h-1.5 w-full overflow-hidden rounded bg-muted"
-              aria-hidden="true"
-            >
-              <div
-                className="h-full bg-primary transition-[width] duration-200 ease-out"
-                style={{ width: `${progressPercent}%` }}
-              />
+              {uiState.guessMode ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 px-2.5 touch-or-narrow:h-11 touch-or-narrow:min-w-11"
+                  onClick={() =>
+                    engineState.guessRevealed
+                      ? concealAnalysis()
+                      : revealAnalysis()
+                  }
+                >
+                  {engineState.guessRevealed ? (
+                    <EyeOff className="size-3.5" />
+                  ) : (
+                    <Eye className="size-3.5" />
+                  )}
+                  {engineState.guessRevealed
+                    ? t("analysis.hide")
+                    : t("common.reveal")}
+                </Button>
+              ) : null}
             </div>
-          ) : null}
-          <span
-            role="status"
-            className={
-              batchMessage
-                ? `block text-sm ${batch.status === "error" ? "text-destructive" : "text-muted-foreground"}`
-                : "sr-only"
-            }
-          >
-            {batchMessage}
-          </span>
-        </div>
+            <p className="text-sm text-muted-foreground">
+              {uiState.guessMode
+                ? t("analysis.modePracticeDesc")
+                : t("analysis.modeAnalysisDesc")}
+            </p>
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant={batch.status === "done" ? "outline" : "default"}
+                  className="h-10 min-w-0 flex-1 touch-or-narrow:h-11"
+                  disabled={noGame}
+                  aria-disabled={running || undefined}
+                  onClick={handleAnalyzeBatch}
+                >
+                  <Play className="size-4" />
+                  <span className="tabular-nums">{analyzeLabel}</span>
+                </Button>
+                {running ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-10 shrink-0 px-3 touch-or-narrow:h-11 touch-or-narrow:min-w-11"
+                    onClick={cancelBatchAnalysis}
+                  >
+                    {t("analysis.cancelBatch")}
+                  </Button>
+                ) : null}
+              </div>
+              {noGame ? (
+                <p className="text-xs text-muted-foreground">
+                  {t("analysis.loadGameFirst")}
+                </p>
+              ) : null}
+              {running ? (
+                <div
+                  className="h-1.5 w-full overflow-hidden rounded bg-muted"
+                  aria-hidden="true"
+                >
+                  <div
+                    className="h-full bg-primary transition-[width] duration-200 ease-out"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+              ) : null}
+              <span
+                role="status"
+                className={
+                  batchMessage
+                    ? `block text-sm ${batch.status === "error" ? "text-destructive" : "text-muted-foreground"}`
+                    : "sr-only"
+                }
+              >
+                {batchMessage}
+              </span>
+            </div>
+          </>
+        )}
       </CardHeader>
       {/* On a short screen the content scrolls, so nothing below the card is
           cut off. */}
       <CardContent className="flex min-h-0 flex-1 flex-col gap-0 overflow-x-hidden overflow-y-auto p-0">
-        <div className="space-y-2 border-b border-border/50 px-4 py-2 empty:hidden">
-          <GameSummary />
-          <MoveCard />
-        </div>
-        <div
-          className="border-b border-border/50 px-4 py-3"
-          data-testid="engine-position"
-          data-fen={state.fen}
-        >
-          <PVLines />
-        </div>
+        {uiState.guessMode && !training ? (
+          <div className="border-b border-border/50 px-4 py-3">
+            <TrainingSetup />
+          </div>
+        ) : null}
+        {training ? null : (
+          <>
+            <div className="space-y-2 border-b border-border/50 px-4 py-2 empty:hidden">
+              <GameSummary />
+              <MoveCard />
+            </div>
+            <div
+              className="border-b border-border/50 px-4 py-3"
+              data-testid="engine-position"
+              data-fen={state.fen}
+            >
+              <PVLines />
+            </div>
+          </>
+        )}
         {isEmptyStart ? (
           <div className="hidden shrink-0 border-b border-border/50 px-4 py-3 lg:block">
             <StartCard
@@ -234,7 +255,7 @@ export function AnalysisPanel() {
 
         {/* Collapsible import inputs (PGN / FEN). Hidden on an empty start,
             where the start card is the only form. */}
-        {isEmptyStart ? null : (
+        {isEmptyStart || training ? null : (
           <div className="border-t border-border/50">
             <button
               type="button"

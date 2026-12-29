@@ -9,6 +9,7 @@ import { Skeleton } from "@workspace/ui/components/skeleton"
 import { MoveHints } from "@/components/board/move-hints"
 import { PromotionPicker } from "@/components/board/promotion-picker"
 
+import { useTraining } from "@/context/training-context"
 import { useEngine } from "@/hooks/use-engine"
 import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion"
 import { getCurrentLine } from "@/context/game-context"
@@ -90,7 +91,10 @@ const COORDINATE_ON_LIGHT_STYLE: React.CSSProperties = {
 
 export function InteractiveChessboard() {
   const reduceMotion = usePrefersReducedMotion()
-  const { state, makeMove } = useGame()
+  const { state, makeMove: makeGameMove } = useGame()
+  const { training, play } = useTraining()
+  const makeMove = training ? play : makeGameMove
+  const answerUci = training?.feedback?.answer.uci ?? null
   const { state: uiState, dispatch: uiDispatch } = useUI()
   const { state: engineState } = useEngine()
   const analysisVisible = !uiState.guessMode || engineState.guessRevealed
@@ -137,6 +141,12 @@ export function InteractiveChessboard() {
       styles[to] = { ...styles[to], ...HIGHLIGHT_STYLE }
     }
 
+    if (answerUci) {
+      for (const sq of [answerUci.slice(0, 2), answerUci.slice(2, 4)]) {
+        styles[sq] = { ...styles[sq], ...HIGHLIGHT_STYLE }
+      }
+    }
+
     if (uiState.showHeatmap && uiState.selectedInfluenceSquare) {
       styles[uiState.selectedInfluenceSquare] = {
         ...(styles[uiState.selectedInfluenceSquare] ?? {}),
@@ -147,6 +157,7 @@ export function InteractiveChessboard() {
     return styles
   }, [
     analysisVisible,
+    answerUci,
     bestMoveUci,
     lastMove,
     rightClickSquares,

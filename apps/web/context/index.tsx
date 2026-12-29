@@ -6,6 +6,7 @@ import { MotionConfig } from "framer-motion"
 import { EngineConnector } from "@/components/analysis/engine-connector"
 import { EngineProvider, useEngineContext } from "@/context/engine-context"
 import { GameProvider, useGameContext } from "@/context/game-context"
+import { TrainingProvider, useTraining } from "@/context/training-context"
 import { UIProvider, useUIContext } from "@/context/ui-context"
 import { useLoadSampleGame } from "@/hooks/use-load-sample-game"
 import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion"
@@ -24,6 +25,10 @@ function SessionPersistenceBridge() {
   const { state: gameState, restoreState } = useGameContext()
   const { state: engineState, dispatch: engineDispatch } = useEngineContext()
   const { state: uiState, dispatch: uiDispatch } = useUIContext()
+
+  const { training } = useTraining()
+  // A training is not saved. A reload brings back the game from before it.
+  const saved = training?.saved ?? null
 
   const loadSampleGame = useLoadSampleGame()
 
@@ -69,14 +74,20 @@ function SessionPersistenceBridge() {
 
     const timeoutId = window.setTimeout(() => {
       writePersistedSession({
-        game: gameState,
-        ui: uiState,
+        game: saved?.game ?? gameState,
+        ui: saved
+          ? {
+              ...uiState,
+              boardFlipped: saved.boardFlipped,
+              guessMode: saved.guessMode,
+            }
+          : uiState,
         engine: { guessRevealed },
       })
     }, AUTOSAVE_DELAY_MS)
 
     return () => window.clearTimeout(timeoutId)
-  }, [gameState, uiState, guessRevealed])
+  }, [gameState, uiState, guessRevealed, saved])
 
   return null
 }
@@ -96,9 +107,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <GameProvider>
         <EngineProvider>
           <UIProvider>
-            <SessionPersistenceBridge />
-            <EngineConnector />
-            {children}
+            <TrainingProvider>
+              <SessionPersistenceBridge />
+              <EngineConnector />
+              {children}
+            </TrainingProvider>
           </UIProvider>
         </EngineProvider>
       </GameProvider>

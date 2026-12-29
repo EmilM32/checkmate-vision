@@ -41,3 +41,10 @@ export function formatPlyLabel(ply: number, numbering: MoveNumbering): string {
     ? `${moveNumber}.`
     : `${moveNumber}...`
 }
+
+/** "1. e4 e5 2. Nf3", for a line from the starting position. */
+export function formatLine(moves: { san: string }[]): string {
+  return moves
+    .map(({ san }, ply) => (ply % 2 === 0 ? `${ply / 2 + 1}. ${san}` : san))
+    .join(" ")
+}
