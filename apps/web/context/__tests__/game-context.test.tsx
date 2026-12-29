@@ -199,6 +199,71 @@ describe("GameContext", () => {
     ).toEqual(["c5", "Nc3"])
   })
 
+  // 1. e4 e5 with 1... c5 2. Nf3 as the variation.
+  function withVariation() {
+    const harness = renderGameHarness()
+    playMoves(harness)
+    act(() => harness.getApi().goToMove(1))
+    act(() => void harness.getApi().makeMove("c7", "c5"))
+    act(() => void harness.getApi().makeMove("g1", "f3"))
+    const moves = () =>
+      harness.getApi().state.variation?.moves.map((move) => move.san)
+    const play = (from: string, to: string, offerUndo?: boolean) =>
+      act(
+        () => void harness.getApi().makeMove(from, to, "", undefined, offerUndo)
+      )
+    return { harness, moves, play }
+  }
+
+  it("goes on in the variation when its own moves are played again", () => {
+    const { harness, moves, play } = withVariation()
+    act(() => harness.getApi().goToMove(1))
+
+    play("c7", "c5")
+    expect(harness.getApi().state.variationIndex).toBe(1)
+    expect(moves()).toEqual(["c5", "Nf3"])
+    play("g1", "f3")
+    expect(harness.getApi().state.variationIndex).toBe(2)
+    expect(moves()).toEqual(["c5", "Nf3"])
+  })
+
+  it("brings back each replaced variation, with the place in it", () => {
+    const { harness, moves, play } = withVariation()
+    act(() => harness.getApi().goToVariationMove(1))
+    play("b1", "c3", true)
+    play("b8", "c6", true)
+    act(() => harness.getApi().goToMove(0))
+    play("d2", "d4", true)
+    expect(moves()).toEqual(["d4"])
+
+    act(() => harness.getApi().restoreReplacedVariation())
+    expect(moves()).toEqual(["c5", "Nc3", "Nc6"])
+    expect(harness.getApi().state.variationIndex).toBeNull()
+    expect(harness.getApi().state.currentMoveIndex).toBe(0)
+
+    act(() => harness.getApi().restoreReplacedVariation())
+    expect(moves()).toEqual(["c5", "Nf3"])
+    expect(harness.getApi().state.variationIndex).toBe(1)
+    expect(harness.getApi().state.history.map(({ san }) => san)).toEqual([
+      "e4",
+      "e5",
+    ])
+    expect(harness.getApi().canRestoreVariation).toBe(false)
+  })
+
+  it("offers no way back after a move on the board or in a new game", () => {
+    const { harness, play } = withVariation()
+    act(() => harness.getApi().goToMove(0))
+    play("d2", "d4")
+    expect(harness.getApi().canRestoreVariation).toBe(false)
+
+    act(() => harness.getApi().goToMove(0))
+    play("c2", "c4", true)
+    expect(harness.getApi().canRestoreVariation).toBe(true)
+    act(() => harness.getApi().newGame())
+    expect(harness.getApi().canRestoreVariation).toBe(false)
+  })
+
   it("deletes the variation and returns to its branch point", () => {
     const harness = renderGameHarness()
 

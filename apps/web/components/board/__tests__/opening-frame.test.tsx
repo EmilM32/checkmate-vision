@@ -1,9 +1,14 @@
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { OpeningFrame } from "@/components/board/opening-frame"
-import { GameProvider, useGameContext } from "@/context/game-context"
+import { VariationUndo } from "@/components/board/variation-undo"
+import {
+  GameProvider,
+  getCurrentLine,
+  useGameContext,
+} from "@/context/game-context"
 import { I18nProvider } from "@/context/i18n-context"
 import pl from "@/i18n/dictionaries/pl.json"
 import { parsePgn } from "@/lib/chess/fen-pgn"
@@ -28,11 +33,21 @@ function Capture() {
   return null
 }
 
+function Frame() {
+  const areaRef = useRef<HTMLDivElement>(null)
+  return (
+    <>
+      <VariationUndo returnFocusRef={areaRef} />
+      <OpeningFrame areaRef={areaRef} />
+    </>
+  )
+}
+
 const view = () => (
   <I18nProvider locale="pl" dictionary={pl}>
     <GameProvider>
       <Capture />
-      <OpeningFrame />
+      <Frame />
     </GameProvider>
   </I18nProvider>
 )
@@ -47,6 +62,15 @@ const moves = () =>
   screen
     .queryAllByTestId("opening-tile")
     .map((tile) => tile.getAttribute("data-move"))
+
+const tile = (move: string) =>
+  screen
+    .getAllByTestId("opening-tile")
+    .find((node) => node.getAttribute("data-move") === move)!
+const preview = () => screen.queryByTestId("opening-preview")?.textContent
+const press = (key: string) =>
+  fireEvent.keyDown(document.activeElement!, { key })
+const line = () => getCurrentLine(game.state).map(({ san }) => san)
 
 beforeEach(() => {
   ui.guessMode = false
@@ -75,9 +99,7 @@ describe("OpeningFrame", () => {
 
     expect(moves()).toHaveLength(12)
     expect(moves().at(-1)).toBe("rest")
-    expect(screen.getByRole("img").getAttribute("aria-label")).toMatch(
-      /^e4, .*\. Pozostałe ruchy: 9$/
-    )
+    expect(tile("rest").getAttribute("aria-label")).toBe("Pozostałe ruchy: 9")
 
     load("1. e4 e5 2. Nf3 Nc6")
     expect(moves()).toContain("f1b5")
@@ -136,5 +158,111 @@ describe("OpeningFrame", () => {
     engine.guessRevealed = true
     rerender(view())
     expect(moves()).toHaveLength(12)
+  })
+
+  it("names the move under the pointer, and changes nothing", async () => {
+    render(view())
+    await screen.findAllByTestId("opening-tile")
+    const before = game.state
+
+    fireEvent.mouseOver(tile("e2e4").querySelector("path")!)
+    expect(preview()).toBe("1. e4B00Debiut piona królewskiego")
+    fireEvent.mouseOver(tile("rest"))
+    expect(preview()).toBe("Pozostałe ruchy: 9")
+    fireEvent.keyDown(document.body, { key: "Escape" })
+    expect(preview()).toBeUndefined()
+    expect(game.state).toBe(before)
+  })
+
+  it("keeps the last name for a move to a position without one", async () => {
+    render(view())
+    await screen.findAllByTestId("opening-tile")
+    load("1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6")
+
+    // 5. Nc3 has no name of its own.
+    fireEvent.mouseOver(tile("b1c3"))
+    expect(preview()).toMatch(/^5\. Nc3B\d\dObrona sycylijska/)
+  })
+
+  it("plays a clicked move, but not the reply on a double click", async () => {
+    render(view())
+    await screen.findAllByTestId("opening-tile")
+
+    fireEvent.click(tile("e2e4"), { detail: 1 })
+    expect(line()).toEqual(["e4"])
+    fireEvent.click(tile("c7c5"), { detail: 2 })
+    expect(line()).toEqual(["e4"])
+  })
+
+  it("replaces a variation, not the game, and can bring it back", async () => {
+    render(view())
+    await screen.findAllByTestId("opening-tile")
+    load("1. e4 e5 2. Nf3 Nc6")
+    act(() => game.goToMove(1))
+    act(() => void game.makeMove("c7", "c5"))
+    expect(screen.queryByRole("button", { name: "Cofnij" })).toBeNull()
+
+    act(() => game.goToMove(0))
+    fireEvent.click(tile("d2d4"), { detail: 1 })
+    expect(line()).toEqual(["d4"])
+    expect(game.state.history).toHaveLength(4)
+    expect(screen.getByRole("status").textContent).toBe("Zastąpiono wariant")
+
+    fireEvent.click(screen.getByRole("button", { name: "Cofnij" }))
+    expect(game.state.variation?.moves[0]?.san).toBe("c5")
+    expect(line()).toEqual([])
+    expect(screen.queryByRole("button", { name: "Cofnij" })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole("toolbar"))
+  })
+
+  it("is one stop for Tab, with arrows, Home and End inside", async () => {
+    render(view())
+    await screen.findAllByTestId("opening-tile")
+    const stops = () =>
+      screen
+        .getAllByTestId("opening-tile")
+        .filter((node) => node.getAttribute("tabindex") === "0")
+    expect(stops()).toEqual([tile("e2e4")])
+
+    act(() => tile("e2e4").focus())
+    expect(preview()).toMatch(/^1\. e4/)
+    expect(press("ArrowRight")).toBe(false)
+    expect(document.activeElement).toBe(tile(moves()[1]!))
+    expect(stops()).toEqual([document.activeElement])
+    press("Home")
+    press("ArrowUp")
+    expect(document.activeElement).toBe(tile("rest"))
+    press("ArrowDown")
+    expect(document.activeElement).toBe(tile("e2e4"))
+    press("End")
+    expect(document.activeElement).toBe(tile("rest"))
+  })
+
+  it("opens the rest of the moves and plays on from the keyboard", async () => {
+    render(view())
+    await screen.findAllByTestId("opening-tile")
+    const first = moves()
+
+    act(() => tile("rest").focus())
+    press("Enter")
+    expect(moves()).toHaveLength(10)
+    expect(moves().filter((move) => first.includes(move))).toEqual(["rest"])
+    expect(tile("rest").getAttribute("aria-label")).toBe("Pozostałe ruchy: 11")
+    const move = moves()[0]!
+    expect(document.activeElement).toBe(tile(move))
+
+    press(" ")
+    expect(game.state.history).toHaveLength(1)
+    expect(document.activeElement?.getAttribute("data-move")).toBe(moves()[0])
+  })
+
+  it("keeps the focus where the known lines end", async () => {
+    render(view())
+    await screen.findAllByTestId("opening-tile")
+    act(() => tile("e2e4").focus())
+    for (let ply = 0; ply < 60 && moves().length > 0; ply++) press("Enter")
+
+    expect(screen.getByText("Koniec znanych linii")).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByTestId("opening-frame"))
   })
 })

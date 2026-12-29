@@ -20,6 +20,7 @@ import {
 import {
   branchVariation,
   clearVariation,
+  losesVariationMoves,
   navigateToEnd,
   navigateToPly,
   navigateToVariation,
@@ -27,6 +28,8 @@ import {
   positionFromFen,
   positionFromParsedGame,
   positionFromSnapshot,
+  restoreVariation,
+  type ReplacedVariation,
   stepPosition,
   stepVariationPosition,
 } from "@/lib/chess/game-line"
@@ -102,6 +105,7 @@ type GameAction =
   | { type: "GO_TO_END" }
   | { type: "DELETE_VARIATION" }
   | { type: "START_VARIATION"; branchIndex: number; uci: string }
+  | { type: "RESTORE_VARIATION"; replaced: ReplacedVariation }
   | { type: "NEW_GAME" }
   | { type: "LOAD_PGN"; parsed: ParsedGame }
   | { type: "SET_FEN"; fen: string }
@@ -156,6 +160,8 @@ function gameReducer(state: GameState, action: GameAction): GameState {
       return clearVariation(state)
     case "START_VARIATION":
       return branchVariation(state, action.branchIndex, action.uci) ?? state
+    case "RESTORE_VARIATION":
+      return restoreVariation(state, action.replaced)
     case "NEW_GAME":
       return state === initialGameState ? state : initialGameState
     case "LOAD_PGN":
@@ -189,12 +195,17 @@ type GameContextValue = {
   state: GameState
   // `shownFen` is the position on the caller's board. A step may be waiting
   // for a render; a move meant for the old position is then refused.
+  // `offerUndo` keeps a variation that the move replaces.
   makeMove: (
     from: string,
     to: string,
     promotion?: string,
-    shownFen?: string
+    shownFen?: string,
+    offerUndo?: boolean
   ) => boolean
+  // The last move with `offerUndo` replaced a variation.
+  canRestoreVariation: boolean
+  restoreReplacedVariation: () => void
   annotateMove: (
     index: number,
     patch: MoveAnalysisPatch,
@@ -223,18 +234,37 @@ type GameContextValue = {
 
 const GameContext = createContext<GameContextValue | null>(null)
 
+type Store = {
+  state: GameState
+  // The latest one is last.
+  replaced: ReplacedVariation[]
+}
+
+const initialStore: Store = { state: initialGameState, replaced: [] }
+
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState(initialGameState)
+  const [store, setStore] = useState(initialStore)
+  const { state } = store
+  const canRestoreVariation = store.replaced.length > 0
   // The latest state, ahead of React until it renders. Every change goes
   // through `apply`, so a move right after a step, or a second move in the
   // same turn, starts from the position that step or move led to.
-  const stateRef = useRef(state)
+  const storeRef = useRef(store)
 
-  const apply = useCallback((action: GameAction): boolean => {
-    const next = gameReducer(stateRef.current, action)
-    if (next === stateRef.current) return false
-    stateRef.current = next
-    setState(next)
+  const apply = useCallback((action: GameAction, offerUndo = false) => {
+    const { state: before, replaced } = storeRef.current
+    const after = gameReducer(before, action)
+    if (after === before) return false
+    const next = { state: after, replaced }
+    if (action.type === "RESTORE_VARIATION") {
+      next.replaced = replaced.slice(0, -1)
+    } else if (losesVariationMoves(before, after)) {
+      // Another way to replace or delete the variation, or another game: the
+      // kept ones no longer lead back from what is on the board.
+      next.replaced = offerUndo ? [...replaced, before] : []
+    }
+    storeRef.current = next
+    setStore(next)
     return true
   }, [])
 
@@ -243,15 +273,21 @@ export function GameProvider({ children }: { children: ReactNode }) {
       from: string,
       to: string,
       promotion?: string,
-      shownFen?: string
+      shownFen?: string,
+      offerUndo?: boolean
     ): boolean => {
-      if (shownFen !== undefined && shownFen !== stateRef.current.fen) {
+      if (shownFen !== undefined && shownFen !== storeRef.current.state.fen) {
         return false
       }
-      return apply({ type: "PLAY_MOVE", from, to, promotion })
+      return apply({ type: "PLAY_MOVE", from, to, promotion }, offerUndo)
     },
     [apply]
   )
+
+  const restoreReplacedVariation = useCallback(() => {
+    const replaced = storeRef.current.replaced.at(-1)
+    if (replaced) apply({ type: "RESTORE_VARIATION", replaced })
+  }, [apply])
 
   const annotateMove = useCallback(
     (index: number, patch: MoveAnalysisPatch, expectedFen?: string) => {
@@ -336,6 +372,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     () => ({
       state,
       makeMove,
+      canRestoreVariation,
+      restoreReplacedVariation,
       annotateMove,
       annotateVariationMove,
       setPositionFromFen,
@@ -354,6 +392,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [
       state,
       makeMove,
+      canRestoreVariation,
+      restoreReplacedVariation,
       annotateMove,
       annotateVariationMove,
       setPositionFromFen,

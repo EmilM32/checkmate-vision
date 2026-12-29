@@ -9,7 +9,12 @@ import { createOpeningBook } from "@/lib/chess/openings"
 import data from "@/lib/chess/openings-data.json"
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-const move = (san: string, lines: number) => ({ san, uci: san, lines })
+const move = (san: string, lines: number) => ({
+  san,
+  uci: san,
+  lines,
+  opening: null,
+})
 
 function area({ points }: FrameTile): number {
   const sum = points.reduce((total, [x, y], index) => {
@@ -51,6 +56,19 @@ describe("layoutFrame", () => {
     expect(tiles.at(-1)).toMatchObject({ label: "+9", rest: true })
     // One move over the limit takes the place of the tile with the number.
     expect(layoutFrame(moves.slice(0, 12), 700, 670).at(-1)?.rest).toBe(false)
+  })
+
+  it("shows the moves over the limit, with the way back in the same place", () => {
+    const moves = Array.from({ length: 20 }, (_, i) => move(`m${i}`, 20 - i))
+    const first = layoutFrame(moves, 700, 670)
+    const rest = layoutFrame(moves, 700, 670, true)
+
+    expect(rest.map(({ label }) => label)).toEqual([
+      ...moves.slice(11).map(({ san }) => san),
+      "+11",
+    ])
+    const { x, side } = first.at(-1)!.middle
+    expect(rest.at(-1)?.middle).toMatchObject({ x: expect.closeTo(x), side })
   })
 
   it("makes a tile with four times the lines twice as long", () => {
