@@ -51,7 +51,6 @@ export const OpeningTile = memo(function OpeningTile({
   tile: { key, label, rest, points, text, middle },
   move,
   ariaLabel,
-  lang,
   engine,
   played,
   tabStop,
@@ -60,7 +59,6 @@ export const OpeningTile = memo(function OpeningTile({
   /** The move on the tile for the engine, which is empty without one. */
   move?: string
   ariaLabel: string
-  lang?: string
   engine: EngineRank | null
   played: boolean
   tabStop: boolean
@@ -84,7 +82,6 @@ export const OpeningTile = memo(function OpeningTile({
         tabIndex={tabStop ? 0 : -1}
         aria-label={ariaLabel}
         aria-disabled={empty || undefined}
-        lang={lang}
         data-testid="opening-tile"
         data-move={key}
         data-engine={engine ?? undefined}

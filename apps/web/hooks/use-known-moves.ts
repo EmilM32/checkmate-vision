@@ -34,6 +34,11 @@ export type MoveMark = {
 
 const NO_MOVES: KnownMove[] = []
 
+/** "34%", or "<1%" for a move that is played, but rarely. */
+export function formatShare(share: number): string {
+  return share > 0 && share < 0.01 ? "<1%" : `${Math.round(100 * share)}%`
+}
+
 function toSan(fen: string, uci: string): string | null {
   try {
     return new Chess(fen).move({
@@ -149,6 +154,8 @@ export function useKnownMoves() {
     }
   }
 
+  const percent = (part: number) => Math.round(100 * part)
+
   return {
     moves,
     /** By UCI, only for the moves that have one. */
@@ -162,6 +169,20 @@ export function useKnownMoves() {
         engine ? t("opening.engineMove", { rank: engine }) : "",
         played
           ? t(inVariation ? "opening.playedInVariation" : "opening.played")
+          : "",
+      ].filter(Boolean),
+    /** How often the move is played, and how those games end. */
+    describeGames: ({ share, games, results }: KnownMove) =>
+      [
+        share === null
+          ? t("opening.fewGames", { count: games })
+          : t("opening.share", { share: formatShare(share) }),
+        results
+          ? t("opening.results", {
+              white: percent(results.white),
+              draws: percent(results.draws),
+              black: percent(results.black),
+            })
           : "",
       ].filter(Boolean),
     message,

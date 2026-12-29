@@ -171,7 +171,9 @@ describe("OpeningFrame", () => {
     const before = game.state
 
     fireEvent.mouseOver(tile("e2e4").querySelector("path")!)
-    expect(preview()).toBe("1. e4B00Debiut piona królewskiego")
+    expect(preview()).toMatch(
+      /^1\. e4B00Debiut piona królewskiego\d+% partiiWygrane białych \d+%, remisy \d+%, wygrane czarnych \d+%$/
+    )
     fireEvent.mouseOver(tile("rest"))
     expect(preview()).toBe("Pozostałe ruchy: 9")
     fireEvent.keyDown(document.body, { key: "Escape" })
@@ -256,6 +258,7 @@ describe("OpeningFrame", () => {
     const move = moves()[0]!
     expect(document.activeElement).toBe(tile(move))
 
+    act(() => tile("g2g4").focus())
     press(" ")
     expect(game.state.history).toHaveLength(1)
     expect(document.activeElement?.getAttribute("data-move")).toBe(moves()[0])
@@ -284,11 +287,11 @@ describe("OpeningFrame", () => {
     act(() => game.goToMove(0))
 
     expect(tile("e2e4").getAttribute("data-engine")).toBe("1")
-    expect(tile("e2e4").getAttribute("aria-label")).toBe(
-      "e4, Debiut piona królewskiego, Ruch nr 1 silnika"
+    expect(tile("e2e4").getAttribute("aria-label")).toMatch(
+      /^e4, Debiut piona królewskiego, Ruch nr 1 silnika, \d+% partii, Wygrane białych \d+%/
     )
-    expect(tile("d2d4").getAttribute("aria-label")).toBe(
-      "d4, Debiut piona hetmańskiego, Ruch nr 2 silnika, Następny ruch w partii"
+    expect(tile("d2d4").getAttribute("aria-label")).toMatch(
+      /^d4, Debiut piona hetmańskiego, Ruch nr 2 silnika, Następny ruch w partii, /
     )
     // 1. h4 is behind the tile for the other moves.
     expect(tile("rest").getAttribute("aria-label")).toBe(
@@ -297,8 +300,8 @@ describe("OpeningFrame", () => {
     expect(tile("engine").getAttribute("aria-disabled")).toBe("true")
 
     fireEvent.mouseOver(tile("d2d4"))
-    expect(preview()).toBe(
-      "1. d4A40Debiut piona hetmańskiegoRuch nr 2 silnikaNastępny ruch w partii"
+    expect(preview()).toMatch(
+      /^1\. d4A40Debiut piona hetmańskiego\d+% partii.*Ruch nr 2 silnikaNastępny ruch w partii$/
     )
 
     // Turning the engine off takes its marks away, and not the played move.
@@ -346,7 +349,7 @@ describe("OpeningFrame", () => {
     act(() => game.stepBack())
 
     expect(tile("b1c3").getAttribute("aria-label")).toMatch(
-      /, Następny ruch w wariancie$/
+      /, Następny ruch w wariancie, /
     )
     expect(tile("g1f3").getAttribute("data-played")).toBeNull()
   })

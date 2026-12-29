@@ -198,7 +198,7 @@
     "guessRevealed": "Tryb ćwiczenia – analiza odkryta",
     "guessHidden": "Tryb ćwiczenia – analiza ukryta",
     "arrowsDesc": "Strzałki pokazują pierwszy ruch każdej linii silnika. Kolor odpowiada pasku przy linii w panelu analizy; najlepsza linia ma najgrubszą strzałkę.",
-    "openingsDesc": "Znane ruchy na ramce wokół szachownicy. Dłuższe pole to więcej nazwanych linii, nie częstszy ruch. Numery 1–3 i kolory to najlepsze ruchy silnika, a przerywana linia oznacza jego ruch spoza znanych linii. Podkreślony jest następny ruch w partii.",
+    "openingsDesc": "Znane ruchy na ramce wokół szachownicy. Dłuższe pole to częściej grany ruch. Częstość i wyniki pochodzą z miliona partii z Lichess: blitz, szybkie i klasyczne, gracze od 1800 punktów. Numery 1–3 i kolory to najlepsze ruchy silnika, a przerywana linia oznacza jego ruch spoza znanych linii. Podkreślony jest następny ruch w partii.",
     "keysTitle": "Klawiatura",
     "keys": {
       "moves": {
@@ -295,7 +295,10 @@
     "engineMove": "Ruch nr {{rank}} silnika",
     "played": "Następny ruch w partii",
     "engineEmpty": "Miejsce na ruch silnika spoza znanych linii",
-    "playedInVariation": "Następny ruch w wariancie"
+    "playedInVariation": "Następny ruch w wariancie",
+    "share": "{{share}} partii",
+    "fewGames": "Partie w próbie: {{count}}",
+    "results": "Wygrane białych {{white}}%, remisy {{draws}}%, wygrane czarnych {{black}}%"
   },
   "about": {
     "title": "O aplikacji i licencje",
@@ -305,9 +308,10 @@
     "engine": "Silnik szachowy, także na licencji GNU GPL 3.0. Wersję dla przeglądarki przygotował projekt Stockfish.js.",
     "engineLicense": "Licencja Stockfisha",
     "engineSource": "Kod źródłowy tej wersji",
-    "openings": "Nazwy i linie otwarć z projektu Lichess, przekazane do domeny publicznej (CC0).",
+    "openings": "Nazwy i linie otwarć oraz liczba partii z projektu Lichess, przekazane do domeny publicznej (CC0).",
     "openingsLicense": "Licencja CC0",
     "openingsSource": "Zbiór otwarć",
+    "openingsGames": "Baza partii",
     "newTab": "(otwiera się w nowej karcie)"
   },
   "theme": {
