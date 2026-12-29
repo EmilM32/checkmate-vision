@@ -16,6 +16,7 @@
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
+    "openings:build": "node scripts/build-openings.mjs",
     "postinstall": "node scripts/copy-stockfish.mjs"
   },
   "dependencies": {
