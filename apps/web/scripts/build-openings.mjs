@@ -58,6 +58,8 @@ function positionAt(fen) {
 }
 
 const start = positionAt(new Chess().fen())
+/** Moves that are part of a listed line, by position and UCI. */
+const listed = new Set()
 const rows = (await Promise.all(FILES.map(download))).flat()
 
 for (const [eco, name, pgn] of rows) {
@@ -67,6 +69,7 @@ for (const [eco, name, pgn] of rows) {
     const move = new Chess(position.fen).move(token)
     const target = positionAt(move.after)
     position.moves.set(move.lan, { san: move.san, target })
+    listed.add(`${position.index} ${move.lan}`)
     position = target
   }
   if (position.opening) throw new Error(`Two names for one position: ${pgn}`)
@@ -81,13 +84,38 @@ for (const position of positions.values()) {
   }
 }
 
-for (const position of positions.values()) {
+/** Every position from here on. @param {Position} position */
+function reachedFrom(position) {
   const reached = new Set([position])
   // A Set also visits what is added to it during the loop.
   for (const { moves } of reached) {
     for (const { target } of moves.values()) reached.add(target)
   }
-  position.lines = [...reached].filter(({ opening }) => opening).length
+  return reached
+}
+
+/** The fewest moves from the start. @type {Map<Position, number>} */
+const depths = new Map([[start, 0]])
+for (const [position, depth] of depths) {
+  for (const { target } of position.moves.values()) {
+    if (!depths.has(target)) depths.set(target, depth + 1)
+  }
+}
+
+// Some of the added moves only take a piece back, as 4. Bf1 after 3. Bb5 Nb8.
+// They lead around to where the line came from, and all its names would then
+// count for the retreat.
+for (const [position, depth] of depths) {
+  for (const [uci, { target }] of position.moves) {
+    if (listed.has(`${position.index} ${uci}`)) continue
+    if (depths.get(target) > depth) continue
+    if (reachedFrom(target).has(position)) position.moves.delete(uci)
+  }
+}
+
+for (const position of positions.values()) {
+  const reached = [...reachedFrom(position)]
+  position.lines = reached.filter(({ opening }) => opening).length
 }
 
 /** The most named lines first. @param {Position} position */
