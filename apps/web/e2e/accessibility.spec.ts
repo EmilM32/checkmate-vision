@@ -170,10 +170,21 @@ for (const width of [1440, 390]) {
             .getByRole("menuitemcheckbox", { name: "Tryb ćwiczenia" })
             .click()
           await expect(page.getByTestId("practice-badge")).toBeVisible()
+          // The first position has no line to train.
+          await button(page, "Następny ruch").click()
         } else {
           await page.getByRole("radio", { name: "Ćwiczenie" }).click()
         }
+        await expect(
+          page.getByTestId("training-setup").filter({ visible: true })
+        ).toBeVisible()
         await expectNoViolations(page, "practice")
+        await button(page, "Zacznij trening").click()
+        await button(page, "Pokaż ruch").click()
+        await expect(
+          page.getByTestId("training-card").filter({ visible: true })
+        ).toContainText("Tu gra się")
+        await expectNoViolations(page, "training")
       })
 
       test("every rating is readable on the selected move", async ({

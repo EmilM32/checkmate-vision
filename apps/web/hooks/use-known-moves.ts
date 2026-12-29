@@ -1,7 +1,6 @@
 "use client"
 
 import { useMemo } from "react"
-import { Chess } from "chess.js"
 
 import { getCurrentLine } from "@/context/game-context"
 import { useEngine } from "@/hooks/use-engine"
@@ -13,6 +12,7 @@ import { formatPlyLabel, getMoveNumbering } from "@/lib/chess/move-numbering"
 import { findOpeningLine } from "@/lib/chess/opening-line"
 import { getOpeningName, type OpeningName } from "@/lib/chess/opening-names"
 import type { OpeningMove } from "@/lib/chess/openings"
+import { toSan } from "@/lib/chess/uci"
 
 export type KnownMove = OpeningMove & {
   /** With its number: "4... Bg7". */
@@ -37,19 +37,6 @@ const NO_MOVES: KnownMove[] = []
 /** "34%", or "<1%" for a move that is played, but rarely. */
 export function formatShare(share: number): string {
   return share > 0 && share < 0.01 ? "<1%" : `${Math.round(100 * share)}%`
-}
-
-function toSan(fen: string, uci: string): string | null {
-  try {
-    return new Chess(fen).move({
-      from: uci.slice(0, 2),
-      to: uci.slice(2, 4),
-      promotion: uci[4],
-    }).san
-  } catch {
-    // The engine can still be on the position before.
-    return null
-  }
 }
 
 /**
@@ -118,6 +105,7 @@ export function useKnownMoves() {
       ranks.delete(uci)
     }
     const [best] = [...ranks].sort(([, a], [, b]) => a - b)
+    // Null while the engine is still on the position before.
     const san = best ? toSan(state.fen, best[0]) : null
     return {
       marks,

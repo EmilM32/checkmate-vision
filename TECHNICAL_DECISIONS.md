@@ -102,3 +102,11 @@
 - How: the opening is played from the starting position along the game and leaves it as a variation where the moves differ. On an empty board it is the game itself. A position set up from FEN cannot hold it, so it is replaced, after a question in the same dialog. A variation that the opening replaces can be brought back with "Undo", as after a move on the openings frame.
 - Order of moves: the data is a graph of positions without the listed order of moves. The search shows the shortest way to the position, and of those the one played the most.
 - Traceability: EMI-447, decided 2026-12-29.
+
+21. Opening training borrows the board and gives the game back
+- Why: the training needs the board, the move input, the keyboard and the move list, and all of them work on the one game in the app. A second game next to it would need a second copy of each.
+- How: the start of a training keeps a copy of the game and of the view, and the end brings them back, also after switching to "Analysis". The session in the browser keeps saving that copy, so a reload during a training brings back the game and not the training. "New analysis" and an opening from the search end the training too.
+- What is right: up to the end of the line only its own move, because the player chose that line. Another known move gets its own message. After the line any known move is right, and the app picks its replies by how often they are played.
+- Moves outside the known lines: an engine in its own worker looks at the position before and after the move, 200,000 nodes each, about a second in all. A move rated good or better does not count as a mistake. When the engine does not start, the move counts as one and the message does not call it good.
+- The answer stays hidden until the player tries a move or asks for it: the frame, the list, the arrows and the engine lines are covered, and the "Reveal" button is not there.
+- Traceability: EMI-448, decided 2026-12-29.

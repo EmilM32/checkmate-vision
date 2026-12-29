@@ -4,6 +4,7 @@ import { useId, useState, type Ref } from "react"
 import { Input } from "@workspace/ui/components/input"
 import { cn } from "@workspace/ui/lib/utils"
 
+import { useTraining } from "@/context/training-context"
 import { useGame } from "@/hooks/use-game"
 import { useI18n } from "@/hooks/use-i18n"
 import { parseTypedMove } from "@/lib/chess/move-input"
@@ -21,6 +22,7 @@ export function MoveInput({
 }) {
   const { t } = useI18n()
   const { state, makeMove } = useGame()
+  const { training, play } = useTraining()
   const [value, setValue] = useState("")
   const [error, setError] = useState<MoveError | null>(null)
   const fieldId = useId()
@@ -35,6 +37,12 @@ export function MoveInput({
     if (!text) return
 
     const move = parseTypedMove(state.fen, text)
+    if (move.ok && training) {
+      // The training itself says what is wrong with a legal move.
+      play(move.from, move.to, move.promotion, state.fen)
+      setValue("")
+      return
+    }
     if (move.ok && makeMove(move.from, move.to, move.promotion, state.fen)) {
       setValue("")
       setError(null)

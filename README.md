@@ -92,6 +92,10 @@ Openings:
 - "Find an opening" in the menu searches by the English name, the Polish name of the family or
   the ECO code, and plays the moves on the board. A game that is loaded stays: the opening
   becomes its variation. A position set up from FEN is replaced only after you agree.
+- Opening training in Practice mode: choose an opening, or take the line on the board, and play
+  it from memory with White or Black. The app plays the other side. After a wrong move it shows
+  the known one and lets you try again, and says when your move was good but outside the known
+  lines. Your own game comes back when the training ends.
 - "End of known lines" on the move list shows where the game leaves the named openings. It
   says nothing about the quality of the next move.
 

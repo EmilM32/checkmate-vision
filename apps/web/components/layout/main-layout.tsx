@@ -1,6 +1,12 @@
 "use client"
 
-import { useCallback, useRef, useState, useSyncExternalStore } from "react"
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import { DEFAULT_POSITION } from "chess.js"
 import { AnimatePresence, motion } from "framer-motion"
 import { Card, CardContent } from "@workspace/ui/components/card"
@@ -25,6 +31,7 @@ import { BoardPanel } from "@/components/layout/board-panel"
 import { GamePanel } from "@/components/layout/game-panel"
 import { Toolbar } from "@/components/layout/toolbar"
 import { NavigationControls } from "@/components/navigation/navigation-controls"
+import { useTraining } from "@/context/training-context"
 import { useBoardKeyboard } from "@/hooks/use-board-keyboard"
 import { useEngine } from "@/hooks/use-engine"
 import { useGame } from "@/hooks/use-game"
@@ -109,15 +116,26 @@ export function MainLayout() {
     }
   }, [])
 
+  const { training, discard: discardTraining } = useTraining()
+
+  // On a phone the start button is under the board, maybe off the screen.
+  const isTraining = training !== null
+  useEffect(() => {
+    if (isTraining) boardExportRef.current?.scrollIntoView({ block: "nearest" })
+  }, [isTraining])
+
   const handleNewAnalysis = useCallback(() => {
+    discardTraining()
     newGame()
     resetEngine()
     uiDispatch({ type: "UI_RESET" })
     clearPersistedSession()
-  }, [newGame, resetEngine, uiDispatch])
+  }, [discardTraining, newGame, resetEngine, uiDispatch])
 
   const confirmNewAnalysis =
-    gameState.history.length > 0 || gameState.fen !== DEFAULT_POSITION
+    training !== null ||
+    gameState.history.length > 0 ||
+    gameState.fen !== DEFAULT_POSITION
 
   const topPlayerColor = uiState.boardFlipped ? "white" : "black"
   const bottomPlayerColor = uiState.boardFlipped ? "black" : "white"
