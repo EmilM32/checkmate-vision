@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest"
 
-import type { GameState } from "@/context/game-context"
+import { initialGameState, type GameState } from "@/context/game-context"
 import { parsePgn } from "@/lib/chess/fen-pgn"
 import {
   isDrawnByRepetition,
   navigateToPly,
+  playLine,
   playMove,
   positionFromFen,
   positionFromParsedGame,
@@ -81,5 +82,45 @@ describe("isDrawnByRepetition", () => {
   it("still holds after a saved session is restored", () => {
     const restored = positionFromSnapshot(load(KNIGHTS_TWICE))
     expect(restored && isDrawnByRepetition(restored)).toBe(true)
+  })
+})
+
+describe("playLine", () => {
+  const caroKann = ["e2e4", "c7c6", "d2d4", "d7d5"]
+  const sans = (moves: { san: string }[] = []) => moves.map(({ san }) => san)
+
+  it("plays the moves on an empty board", () => {
+    const state = playLine(initialGameState, caroKann)
+    expect(sans(state?.history)).toEqual(["e4", "c6", "d4", "d5"])
+    expect(state?.currentMoveIndex).toBe(4)
+  })
+
+  it("keeps a loaded game and leaves it as a variation", () => {
+    const game = load(
+      `[White "Morphy"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 1-0`
+    )
+    const state = playLine(game, caroKann)
+    expect(state?.history).toBe(game.history)
+    expect(state?.meta).toEqual(game.meta)
+    expect(state?.variation?.branchIndex).toBe(1)
+    expect(sans(state?.variation?.moves)).toEqual(["c6", "d4", "d5"])
+    expect(state?.variationIndex).toBe(3)
+  })
+
+  it("only moves along a game that has the line", () => {
+    const game = load("1. e4 c6 2. d4 d5 3. e5")
+    const state = playLine(game, caroKann)
+    expect(state?.history).toBe(game.history)
+    expect(state?.variation).toBeNull()
+    expect(state?.currentMoveIndex).toBe(4)
+  })
+
+  it("starts again from a set-up position", () => {
+    const setup = positionFromFen("4k3/8/8/8/8/8/4P3/4K3 w - - 0 1")!
+    expect(sans(playLine(setup, caroKann)?.history)).toHaveLength(4)
+  })
+
+  it("refuses a line with an illegal move", () => {
+    expect(playLine(load("1. d4"), ["e2e4", "e2e4"])).toBeNull()
   })
 })

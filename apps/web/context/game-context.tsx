@@ -24,6 +24,7 @@ import {
   navigateToEnd,
   navigateToPly,
   navigateToVariation,
+  playLine,
   playMove,
   positionFromFen,
   positionFromParsedGame,
@@ -98,6 +99,7 @@ export const initialGameState: GameState = {
 
 type GameAction =
   | { type: "PLAY_MOVE"; from: string; to: string; promotion?: string }
+  | { type: "PLAY_LINE"; moves: string[] }
   | { type: "GO_TO_MOVE"; index: number }
   | { type: "GO_TO_VARIATION"; index: number }
   | { type: "STEP"; delta: number }
@@ -146,6 +148,8 @@ function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case "PLAY_MOVE":
       return playMove(state, action.from, action.to, action.promotion) ?? state
+    case "PLAY_LINE":
+      return playLine(state, action.moves) ?? state
     case "GO_TO_MOVE":
       return navigateToPly(state, action.index)
     case "GO_TO_VARIATION":
@@ -203,6 +207,9 @@ type GameContextValue = {
     shownFen?: string,
     offerUndo?: boolean
   ) => boolean
+  // Plays UCI moves from the starting position, next to the game that is there.
+  // A variation that they replace can be brought back.
+  playLine: (moves: string[]) => boolean
   // The last move with `offerUndo` replaced a variation.
   canRestoreVariation: boolean
   restoreReplacedVariation: () => void
@@ -281,6 +288,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
       }
       return apply({ type: "PLAY_MOVE", from, to, promotion }, offerUndo)
     },
+    [apply]
+  )
+
+  const playLineFromStart = useCallback(
+    (moves: string[]) => apply({ type: "PLAY_LINE", moves }, true),
     [apply]
   )
 
@@ -372,6 +384,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     () => ({
       state,
       makeMove,
+      playLine: playLineFromStart,
       canRestoreVariation,
       restoreReplacedVariation,
       annotateMove,
@@ -392,6 +405,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [
       state,
       makeMove,
+      playLineFromStart,
       canRestoreVariation,
       restoreReplacedVariation,
       annotateMove,

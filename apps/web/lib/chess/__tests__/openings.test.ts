@@ -10,6 +10,7 @@ import {
 import { positionKey } from "@/lib/chess/position-key.mjs"
 import data from "@/lib/chess/openings-data.json"
 import games from "@/lib/chess/openings-games.json"
+import { runAtOnce } from "@/lib/slices"
 
 const book = createOpeningBook(data, games)
 
@@ -218,6 +219,37 @@ describe("damaged openings data", () => {
     expect(() => createOpeningBook(small, { ...played, ...damage })).toThrow(
       /Damaged/
     )
+  })
+})
+
+describe("named openings", () => {
+  const named = runAtOnce(book.listNamed())
+
+  it("has every name once, the most played first", () => {
+    const listed = new Set(data.openings.split("\n").filter(Boolean))
+    const names = named.map(({ eco, name }) => `${eco} ${name}`)
+    const counts = named.map((opening) => opening.games)
+
+    expect(new Set(names)).toEqual(listed)
+    expect(names).toHaveLength(listed.size)
+    expect(counts).toEqual([...counts].sort((a, b) => b - a))
+  })
+
+  it("leads to them with legal moves", () => {
+    // Every tenth, because chess.js takes a while.
+    const sample = named.filter((_, i) => i % 10 === 0)
+    for (const { eco, name, moves } of sample) {
+      const game = new Chess()
+      for (const { san, uci } of moves) {
+        const played = game.move({
+          from: uci.slice(0, 2),
+          to: uci.slice(2, 4),
+          promotion: uci[4],
+        })
+        expect(played.san).toBe(san)
+      }
+      expect(book.find(game.fen())?.opening).toEqual({ eco, name })
+    }
   })
 })
 

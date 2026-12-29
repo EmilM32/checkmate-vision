@@ -26,6 +26,10 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
   and built into the app, so no position leaves the browser.
 - Below 1024px an "Openings" tab under the board lists the known moves with the names of
   their openings. A tap plays the move by the same rules as the frame.
+- "Find an opening" in the "More options" menu: search by the English name, the Polish name of
+  the family or the ECO code, with the most played openings first. The opening goes on the
+  board as a variation of the loaded game, so the game stays, and a position set up from FEN
+  is replaced only after a question.
 - "End of known lines" on the move list, after the last position found in the openings data.
 - Data on known openings from the Lichess set: 3865 named lines, found by position. It is
   downloaded when a game is loaded. "Help" names the source and its license.

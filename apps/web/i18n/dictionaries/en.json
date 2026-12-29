@@ -29,7 +29,8 @@
     "more": "More options",
     "practiceMode": "Practice mode",
     "moveInput": "“Type a move” field",
-    "newAnalysis": "New analysis"
+    "newAnalysis": "New analysis",
+    "findOpening": "Find an opening"
   },
   "copy": {
     "fen": "Copy FEN",
@@ -299,6 +300,20 @@
     "share": "{{share}} of games",
     "fewGames": "Games in the sample: {{count}}",
     "results": "White wins {{white}}%, draws {{draws}}%, Black wins {{black}}%"
+  },
+  "openingSearch": {
+    "label": "Opening name or ECO code",
+    "placeholder": "e.g. Caro-Kann, Ruy Lopez, B12",
+    "hint": "Search by the English or Polish name, or by the ECO code.",
+    "loading": "Loading the openings…",
+    "none": "No such opening",
+    "count": "Results: {{count}}",
+    "mostPlayed": "Results: {{count}}, the {{shown}} most played are below",
+    "results": "Openings found",
+    "replaceTitle": "Replace the set-up position?",
+    "replaceBody": "An opening begins at the starting position. The position set up from FEN and the moves played from it will be gone.",
+    "back": "Back to results",
+    "replace": "Show the opening"
   },
   "about": {
     "title": "About and licenses",

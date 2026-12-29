@@ -138,6 +138,14 @@ for (const width of [1440, 390]) {
           await button(page, "Otwarcia").click()
         }
 
+        await button(page, "Więcej opcji").click()
+        await page.getByRole("menuitem", { name: "Znajdź otwarcie" }).click()
+        await page.getByRole("combobox").fill("Caro-Kann")
+        await expect(page.getByRole("option").first()).toBeVisible()
+        await expectNoViolations(page, "search for an opening")
+        await page.keyboard.press("Escape")
+        await expect(page.getByRole("dialog")).toBeHidden()
+
         if (phone) {
           await button(page, "Silnik").click()
           await page.getByRole("tab", { name: "Otwarcia" }).click()

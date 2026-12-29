@@ -89,6 +89,9 @@ Openings:
 - In the middle of a game one of these moves starts a variation and the game stays as it
   was. When it takes the place of an earlier variation, "Undo" above the board brings that
   one back.
+- "Find an opening" in the menu searches by the English name, the Polish name of the family or
+  the ECO code, and plays the moves on the board. A game that is loaded stays: the opening
+  becomes its variation. A position set up from FEN is replaced only after you agree.
 - "End of known lines" on the move list shows where the game leaves the named openings. It
   says nothing about the quality of the next move.
 
