@@ -6,6 +6,8 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-30
+
 ### Added
 
 - The name and ECO code of the opening above the move list, for the game, a variation and a
@@ -39,7 +41,7 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
   reader gets the name of each square, the squares a piece can go to and each move played.
 - "End of known lines" on the move list, after the last position found in the openings data.
 - Data on known openings from the Lichess set: 3865 named lines, found by position. It is
-  downloaded when a game is loaded. "Help" names the source and its license.
+  downloaded when it is first needed. "Help" names the source and its license.
 - `/?sample=1` opens the app on the sample game, through the same code as the
   start card button. A saved game or custom position wins over the link and is
   never replaced; a saved empty board does not count as a game.
