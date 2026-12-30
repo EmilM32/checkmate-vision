@@ -6,6 +6,7 @@ import type { PieceDropHandlerArgs, SquareHandlerArgs } from "react-chessboard"
 
 import { Skeleton } from "@workspace/ui/components/skeleton"
 
+import { BoardGrid } from "@/components/board/board-grid"
 import { MoveHints } from "@/components/board/move-hints"
 import { PromotionPicker } from "@/components/board/promotion-picker"
 
@@ -15,7 +16,7 @@ import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion"
 import { getCurrentLine } from "@/context/game-context"
 import { useGame } from "@/hooks/use-game"
 import { useUI } from "@/hooks/use-ui"
-import { resolveSquareClick } from "@/lib/chess/click-move"
+import { resolveSquareClick, type ClickResult } from "@/lib/chess/click-move"
 import { getLastMove } from "@/lib/chess/last-move"
 import { isPromotionMove, type PromotionPiece } from "@/lib/chess/promotion"
 import { getSideToMove } from "@/lib/engine/eval"
@@ -53,6 +54,7 @@ type PendingPromotion = {
   from: string
   to: string
   color: "w" | "b"
+  byKeyboard: boolean
 }
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -111,10 +113,10 @@ export function InteractiveChessboard() {
   const bestMoveUci =
     engineState.pvLines[0]?.pv[0] ?? engineState.bestMove ?? null
 
+  const line = useMemo(() => getCurrentLine(state), [state])
   const lastMove = useMemo(() => {
-    const line = getCurrentLine(state)
     return getLastMove(line, line.length, state.initialFen)
-  }, [state])
+  }, [line, state.initialFen])
 
   const squareStyles = useMemo<Record<string, React.CSSProperties>>(() => {
     const styles: Record<string, React.CSSProperties> = {}
@@ -240,13 +242,14 @@ export function InteractiveChessboard() {
   }
 
   const playMove = useCallback(
-    (from: string, to: string): boolean => {
+    (from: string, to: string, byKeyboard = false): boolean => {
       if (isPromotionMove(state.fen, from, to)) {
         // The pawn stays on its square until a piece is chosen in the picker.
         setPendingPromotion({
           from,
           to,
           color: getSideToMove(state.fen),
+          byKeyboard,
         })
         return false
       }
@@ -257,22 +260,25 @@ export function InteractiveChessboard() {
   )
 
   const clickSquare = useCallback(
-    (square: string) => {
+    (square: string, byKeyboard = false): ClickResult => {
       setRightClickSquares((prev) => (prev.size > 0 ? new Set() : prev))
 
       const result = resolveSquareClick(state.fen, selectedSquare, square)
       if (result.type === "select") {
         setSelectedSquare(result.square)
-        return
+        return result
       }
       setSelectedSquare(null)
-      playMove(result.from, result.to)
+      playMove(result.from, result.to, byKeyboard)
+      return result
     },
     [playMove, selectedSquare, state.fen]
   )
 
   const handleSquareClick = useCallback(
-    ({ square }: SquareHandlerArgs) => clickSquare(square),
+    ({ square }: SquareHandlerArgs) => {
+      clickSquare(square)
+    },
     [clickSquare]
   )
 
@@ -301,30 +307,57 @@ export function InteractiveChessboard() {
     [makeMove, pendingPromotion, state.fen]
   )
 
+  // From the keyboard the picker takes the focus, and the board gets it back.
+  const boardRef = useRef<HTMLDivElement>(null)
+  const pickingByKeyboard = pendingPromotion?.byKeyboard ?? false
+  useEffect(() => {
+    const board = boardRef.current
+    if (!pickingByKeyboard || !board) return
+    board.querySelector<HTMLElement>("[data-promotion=q]")?.focus()
+    return () => {
+      // The picker is gone. The player may already be somewhere else.
+      if (document.activeElement !== document.body) return
+      board
+        .querySelector<HTMLElement>("[data-cell][tabindex='0']")
+        ?.focus({ preventScroll: true })
+    }
+  }, [pickingByKeyboard])
+
   return (
     <div
+      ref={boardRef}
       className="relative aspect-square w-full overflow-hidden rounded-r-lg bg-background/60"
       data-testid="board-position"
       data-fen={state.fen}
     >
-      <Chessboard
-        options={{
-          position: state.fen,
-          boardOrientation: uiState.boardFlipped ? "black" : "white",
-          squareStyles,
-          lightSquareStyle: LIGHT_SQUARE_STYLE,
-          darkSquareStyle: DARK_SQUARE_STYLE,
-          onPieceDrop: handlePieceDrop,
-          onSquareRightClick: handleSquareRightClick,
-          onSquareMouseDown: handleSquareMouseDown,
-          onSquareClick: handleSquareClick,
-          animationDurationInMs: reduceMotion ? 0 : 200,
-          showAnimations: !reduceMotion,
-          // Bolder coordinates than the library default, so they stay
-          // legible under the heatmap tint.
-          darkSquareNotationStyle: COORDINATE_ON_DARK_STYLE,
-          lightSquareNotationStyle: COORDINATE_ON_LIGHT_STYLE,
-        }}
+      {/* A screen reader gets the squares from the grid below. */}
+      <div aria-hidden="true" className="size-full">
+        <Chessboard
+          options={{
+            position: state.fen,
+            boardOrientation: uiState.boardFlipped ? "black" : "white",
+            squareStyles,
+            lightSquareStyle: LIGHT_SQUARE_STYLE,
+            darkSquareStyle: DARK_SQUARE_STYLE,
+            onPieceDrop: handlePieceDrop,
+            onSquareRightClick: handleSquareRightClick,
+            onSquareMouseDown: handleSquareMouseDown,
+            onSquareClick: handleSquareClick,
+            animationDurationInMs: reduceMotion ? 0 : 200,
+            showAnimations: !reduceMotion,
+            // Bolder coordinates than the library default, so they stay
+            // legible under the heatmap tint.
+            darkSquareNotationStyle: COORDINATE_ON_DARK_STYLE,
+            lightSquareNotationStyle: COORDINATE_ON_LIGHT_STYLE,
+          }}
+        />
+      </div>
+      <BoardGrid
+        fen={state.fen}
+        boardFlipped={uiState.boardFlipped}
+        selectedSquare={selectedSquare}
+        lastSan={line.at(-1)?.san ?? null}
+        onPress={(square) => clickSquare(square, true)}
       />
       {selectedSquare ? (
         <MoveHints

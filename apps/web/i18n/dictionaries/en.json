@@ -214,6 +214,10 @@
         "keys": "Shift ← →",
         "action": "previous / next error (?!, ?, ??)"
       },
+      "board": {
+        "keys": "Tab ← ↑ ↓ → Enter",
+        "action": "on the board: choose a square and move a piece, Esc puts it back"
+      },
       "theme": {
         "keys": "D",
         "action": "light / dark theme"
@@ -224,6 +228,39 @@
     "label": "Language",
     "pl": "Polski",
     "en": "English"
+  },
+  "board": {
+    "label": "Chessboard",
+    "hint": "Arrows move between the squares. Enter picks up a piece and puts it down on the chosen square, Escape puts it back.",
+    "empty": "empty",
+    "canMove": "can move here",
+    "canTake": "can take",
+    "picked": "{{piece}}. Can go to: {{squares}}",
+    "noMoves": "{{piece}} has no moves",
+    "dropped": "Piece put back",
+    "illegal": "This piece cannot go to {{square}}. Piece put back",
+    "notMovable": {
+      "w": "No white piece on {{square}}. White to move",
+      "b": "No black piece on {{square}}. Black to move"
+    },
+    "side": {
+      "w": "White",
+      "b": "Black"
+    },
+    "pieces": {
+      "wp": "white pawn",
+      "wn": "white knight",
+      "wb": "white bishop",
+      "wr": "white rook",
+      "wq": "white queen",
+      "wk": "white king",
+      "bp": "black pawn",
+      "bn": "black knight",
+      "bb": "black bishop",
+      "br": "black rook",
+      "bq": "black queen",
+      "bk": "black king"
+    }
   },
   "promotion": {
     "choose": "Choose promotion piece",

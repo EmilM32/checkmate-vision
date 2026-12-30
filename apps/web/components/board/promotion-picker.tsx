@@ -51,6 +51,11 @@ export function PromotionPicker({
             type="button"
             aria-label={t(`promotion.${piece}`)}
             title={t(`promotion.${piece}`)}
+            data-promotion={piece}
+            // The Enter that opened the picker may still be held down.
+            onKeyDown={(event) => {
+              if (event.repeat && event.key === "Enter") event.preventDefault()
+            }}
             onPointerUp={(event) => {
               if (event.button !== 0) return
               choose(piece)

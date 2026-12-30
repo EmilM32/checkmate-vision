@@ -69,6 +69,9 @@ Loading a game:
 Playing and browsing:
 - Play moves by clicking or tapping a piece and then a square, by dragging a piece, or in
   the "Type a move" field (`Nf3`, `O-O`, `e8=Q`), opened from the "more options" menu.
+- With the keyboard: Tab to the board, arrows between the squares, Enter or Space to pick up a
+  piece and to put it down, Escape to put it back. A screen reader names the squares, says
+  where the piece can go and reads out each move.
 - A move played in the middle of a game opens a variation, so the game itself is never
   overwritten. "Back to the game" returns to it. One variation is kept at a time.
 - Player bars show names, ratings, clocks, the number of captured pieces of each kind

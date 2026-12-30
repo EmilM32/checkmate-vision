@@ -214,6 +214,10 @@
         "keys": "Shift ← →",
         "action": "poprzedni / następny błąd (?!, ?, ??)"
       },
+      "board": {
+        "keys": "Tab ← ↑ ↓ → Enter",
+        "action": "na szachownicy: wybór pola i ruch bierką, Esc odkłada"
+      },
       "theme": {
         "keys": "D",
         "action": "jasny / ciemny motyw"
@@ -224,6 +228,39 @@
     "label": "Język",
     "pl": "Polski",
     "en": "English"
+  },
+  "board": {
+    "label": "Szachownica",
+    "hint": "Strzałki przechodzą między polami. Enter podnosi bierkę i stawia ją na wybranym polu, Escape odkłada ją z powrotem.",
+    "empty": "puste",
+    "canMove": "możliwy ruch",
+    "canTake": "możliwe bicie",
+    "picked": "{{piece}}. Możliwe pola: {{squares}}",
+    "noMoves": "{{piece}} nie ma ruchu",
+    "dropped": "Bierka odłożona",
+    "illegal": "Tej bierki nie można postawić na {{square}}. Bierka odłożona",
+    "notMovable": {
+      "w": "Na {{square}} nie ma białej bierki. Ruch mają białe",
+      "b": "Na {{square}} nie ma czarnej bierki. Ruch mają czarne"
+    },
+    "side": {
+      "w": "Białe",
+      "b": "Czarne"
+    },
+    "pieces": {
+      "wp": "biały pionek",
+      "wn": "biały skoczek",
+      "wb": "biały goniec",
+      "wr": "biała wieża",
+      "wq": "biały hetman",
+      "wk": "biały król",
+      "bp": "czarny pionek",
+      "bn": "czarny skoczek",
+      "bb": "czarny goniec",
+      "br": "czarna wieża",
+      "bq": "czarny hetman",
+      "bk": "czarny król"
+    }
   },
   "promotion": {
     "choose": "Wybierz figurę promocji",
