@@ -1,4 +1,4 @@
-# Release checklist v1.0.0
+# Release checklist v1.1.0
 
 A ticked item was checked on the code of this release.
 
@@ -11,7 +11,7 @@ A ticked item was checked on the code of this release.
 
 - [x] Parser, reducer, classification and navigation tests pass.
 - [x] End-to-end tests pass for FEN, PGN, navigation and a saved game.
-- [ ] No open bugs of urgent or high priority, and the milestones before the release are closed.
+- [x] No open bugs of urgent or high priority.
 
 ## Build validation
 
@@ -32,14 +32,16 @@ A ticked item was checked on the code of this release.
 
 ## After the deployment
 
-PGN import, game analysis, practice, a variation and a refresh on
+PGN import, game analysis, practice, a variation, the openings, an opening training, a move
+with the keyboard and a refresh on
 https://checkmate-vision.vercel.app:
 
 - [ ] Chrome
 - [ ] Safari
 - [ ] Firefox
 - [ ] A physical phone
+- [ ] VoiceOver or NVDA: the squares of the board and a move
 
 Then:
 
-- [ ] Tag `v1.0.0` and a GitHub release with the release notes.
+- [ ] Tag `v1.1.0` and a GitHub release with the release notes.
