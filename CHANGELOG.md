@@ -34,6 +34,9 @@ The format is inspired by Keep a Changelog, and this project follows semantic ve
   and the app plays the other side, then on through the known moves. A wrong move is not
   played: the app shows the known one and the player tries again. A good move outside the known
   lines is not a mistake. The game from before comes back at the end, and after a reload.
+- Moves on the board with the keyboard. The board is one Tab stop: arrows go between the
+  squares, Enter or Space picks up a piece and puts it down, Escape puts it back. A screen
+  reader gets the name of each square, the squares a piece can go to and each move played.
 - "End of known lines" on the move list, after the last position found in the openings data.
 - Data on known openings from the Lichess set: 3865 named lines, found by position. It is
   downloaded when a game is loaded. "Help" names the source and its license.

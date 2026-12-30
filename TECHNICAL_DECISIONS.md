@@ -110,3 +110,13 @@
 - Moves outside the known lines: an engine in its own worker looks at the position before and after the move, 200,000 nodes each, about a second in all. A move rated good or better does not count as a mistake. When the engine does not start, the move counts as one and the message does not call it good.
 - The answer stays hidden until the player tries a move or asks for it: the frame, the list, the arrows and the engine lines are covered, and the "Reveal" button is not there.
 - Traceability: EMI-448, decided 2026-12-29.
+
+22. The keyboard moves pieces through a grid of its own over the board
+- Why: decision 15 left moves on the board for later, and the text field does not read the position out. `react-chessboard` has no such control, and decision 7 removed the half-working one.
+- How: an invisible `role="grid"` with 64 named squares lies over the board. It is one Tab stop, and it plays through the same path as a click, so variations, promotion and the opening training work the same. The library board under it is hidden from screen readers, so nothing is read twice.
+- Keys: the plain arrows go between the squares, the way they point on the screen, and never step through the game, not even at the edge. Home, End and Shift with an arrow keep their meaning in the game. Enter or Space picks a piece up and puts it down, Escape puts it back.
+- Promotion: the picker opened from the keyboard takes the focus, and the square gets it back.
+- Touch: the grid lets the pointer through, so the 43 px squares of a 390 px phone are not new touch targets. Fingers and the mouse still use the board below.
+- Read out: the picked piece with its squares, the reason a move is refused, and each new move, but only while the focus is on the board.
+- The "Type a move" field stays: it is faster for a player who knows the notation.
+- Traceability: EMI-363, decided 2026-12-30.

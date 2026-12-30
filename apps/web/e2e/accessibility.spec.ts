@@ -185,6 +185,10 @@ for (const width of [1440, 390]) {
           page.getByTestId("training-card").filter({ visible: true })
         ).toContainText("Tu gra się")
         await expectNoViolations(page, "training")
+        await page.locator('[data-cell="e2"]').focus()
+        await page.keyboard.press("Enter")
+        await expect(page.getByTestId("move-hints")).toBeVisible()
+        await expectNoViolations(page, "piece picked up with the keyboard")
       })
 
       test("every rating is readable on the selected move", async ({

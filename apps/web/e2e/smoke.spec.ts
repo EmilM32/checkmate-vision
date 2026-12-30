@@ -126,28 +126,29 @@ test.describe("AI-10 smoke", () => {
     [1440, 900],
     [390, 844],
   ] as const) {
-    test(`keeps the board out of the Tab order at ${width}px`, async ({
-      page,
-    }) => {
+    test(`the board is one Tab stop at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       await page.goto("/")
       const board = page.locator("[data-testid=board-position]")
-      const stops = board.locator("[tabindex], [role=button], button")
+      // The library would make a button of each piece.
+      const stops = board.locator("[tabindex='0'], [role=button], button")
       await expect(board.locator("[data-piece]")).toHaveCount(32)
-      await expect(stops).toHaveCount(0)
+      await expect(stops).toHaveCount(1)
 
+      let onBoard = 0
       for (let stop = 0; stop < 8; stop++) {
         await page.keyboard.press("Tab")
         await expect(page.locator(":focus")).toHaveAccessibleName(/\S/)
-        await expect(board.locator(":focus")).toHaveCount(0)
+        onBoard += await board.locator(":focus").count()
       }
+      expect(onBoard).toBe(1)
 
       // A moved piece is a new element, so it is checked again.
       await dragPiece(page, "e2", "e4", "wP")
       await expect(
         board.locator('[data-square="e4"] [data-piece="wP"]')
       ).toBeVisible()
-      await expect(stops).toHaveCount(0)
+      await expect(stops).toHaveCount(1)
     })
   }
 

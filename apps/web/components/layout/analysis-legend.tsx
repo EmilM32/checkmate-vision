@@ -99,14 +99,16 @@ export function AnalysisLegend() {
           {t("analysisLegend.keysTitle")}
         </p>
         <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
-          {(["moves", "ends", "errors", "theme"] as const).map((key) => (
-            <Fragment key={key}>
-              <dt className="font-mono text-foreground">
-                {t(`analysisLegend.keys.${key}.keys`)}
-              </dt>
-              <dd>{t(`analysisLegend.keys.${key}.action`)}</dd>
-            </Fragment>
-          ))}
+          {(["moves", "ends", "errors", "board", "theme"] as const).map(
+            (key) => (
+              <Fragment key={key}>
+                <dt className="font-mono text-foreground">
+                  {t(`analysisLegend.keys.${key}.keys`)}
+                </dt>
+                <dd>{t(`analysisLegend.keys.${key}.action`)}</dd>
+              </Fragment>
+            )
+          )}
         </dl>
       </div>
 
